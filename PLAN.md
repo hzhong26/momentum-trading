@@ -1,0 +1,438 @@
+# Project Plan: Momentum Trading in U.S. Large-Cap Stocks
+
+*Agreed 2026-12-03. This replaces the ideas in `Pre-Brainstorm/`. Change this file whenever a decision changes, and note why in `research_log.md`.*
+
+---
+
+## 1. What this project answers
+
+**Main question:** After trading costs, do two classic momentum strategies still make money in S&P 500 stocks? And is the trend-following strategy really picking stocks, or mostly riding the market?
+
+Sub-questions:
+1. Does each strategy earn a return that is **statistically distinguishable from luck** after costs (t-stat)?
+2. How much of each strategy's return comes from **market exposure (beta)** and how much from **stock selection (alpha)**?
+3. How much do results depend on **costs, sectors and parameter choices**?
+4. Do the results hold up on **2022–2026 data we never looked at** while building?
+
+**Success means the process is correct, reproducible and honest, not that the strategies make money.** A clean "it doesn't work after costs" is a valid result.
+
+---
+
+## 2. Decisions we agreed on
+
+| Topic | Decision | Why |
+|---|---|---|
+| Universe | **Historical S&P 500 membership** (free `fja05680/sp500` list on GitHub). On each date, only stocks that were in the index **on that date** can be picked. Today's list is kept only for comparison. | Today's list includes stocks that got into the index *because* they went up a lot, which flatters momentum. The historical list removes that. What's left (stocks Yahoo has no data for) is **measured**, not just mentioned. |
+| Data | Free sources only: yfinance (prices, sectors), the GitHub membership list, Ken French factor data | WRDS isn't available (Rice access is grad-only) |
+| Period | Download from 2008. First signals need ~1 year of history, so results start Jan 2010 and run to Nov 2026. The membership list ends Sept 2026, so the last list is carried forward for Oct–Nov 2026. | Run to the latest data available |
+| How often we check | **A: daily.** Trade only stocks that flip; reset sizes to equal once a month. **B: monthly** as the main version, plus a **daily version with a buffer** for comparison. | A crossover happens on one day, so act on it promptly. B's ranking barely changes day to day, so daily checking mostly adds costs. Comparing the two is a finding in itself. |
+| Strategy A | 50/200-day moving-average crossover ("golden cross / death cross"). Each stock gets an equal-size long or short. **Net exposure floats.** | That's what makes it trend following and not a copy of B |
+| Strategy B | 12-1 momentum. Long top 20%, short bottom 20%, equal weight. **Net exposure is 0.** Bets that winners beat losers, not that they go up. | Standard textbook cross-sectional momentum |
+| Entry / exit | The signal itself is the entry and exit rule (section 3). **No stop-losses or profit targets.** | Stops would change what we're testing |
+| Trade log | Every entry and exit is saved with dates, prices, days held and profit | Gives trade stats for the README and makes the backtest easy to audit |
+| Position size | Both strategies use **100% gross exposure** (long size + short size = 100% of capital) | Returns and drawdowns are directly comparable |
+| Parameters | Start with textbook values (50/200, 12-1, 20%). **Tune later** in a separate phase. | Get a working baseline first. The untuned baseline is kept for comparison. |
+| Data split | Develop on **2010–2021**. Tuning splits that into 2010–2017 (try) and 2018–2021 (check). **2022–Nov 2026 is the final test, run once at the very end.** | The final test is only meaningful if nothing was chosen after seeing it |
+| Execution | Read the signal at a day's close, trade at the **next trading day's close** | No look-ahead; conservative |
+| No look-ahead | Built into the code: every decision on day t may only use information known at day t's close (an **information gate**), and tests prove it (section 5) | Look-ahead bias is the most common backtest bug. Making it structurally impossible beats checking for it afterwards. |
+| Report | **README is the report** (no separate PDF) | That's what GitHub/resume readers actually read |
+
+---
+
+## 3. The two strategies (exact rules)
+
+### Eligibility (checked whenever signals are checked, using only past data)
+- Stock was **in the S&P 500 on that date**, according to the historical membership list.
+- Has Yahoo price data. Stocks with no data at all are left out and counted (section 4).
+- At least **252 trading days** of price history (covers both the 200-day average and 12-1 momentum). History from before the stock joined the index counts, because it was public at the time.
+- Has a valid price on the signal date.
+- Rank **after** filtering, never before.
+- A stock that becomes eligible partway through a month, e.g. one just added to the index, joins at A's next monthly reset or at B's next check.
+- **Leaving the index:** if a stock is dropped from the S&P 500, any position in it is closed at the next trading day's close.
+
+### Timing (both strategies)
+Read the signal at a day's close, then trade at the **next trading day's close**. The code never uses a price it couldn't have known at the time.
+
+### Strategy A: Moving-average crossover (time-series momentum)
+
+**Signal (checked every day):** compare each stock's 50-day and 200-day simple moving averages of adjusted close. If the 50-day is above, it's an up-bet (long). If it's below, it's a down-bet (short).
+
+**Entry and exit:**
+
+| Event | Action |
+|---|---|
+| 50-day crosses **above** 200-day ("golden cross") | Close the short, open a long |
+| 50-day crosses **below** 200-day ("death cross") | Close the long, open a short |
+
+Every eligible stock is always either long or short. A flip reverses the position at the same size.
+
+**Sizing:**
+- On the first trading day of each month, reset every position to equal size: `w = ±1 / N`, where N is the number of eligible stocks.
+- Between resets, only stocks that flip are traded. All other sizes drift with prices.
+
+Example with 500 stocks, 400 trending up and 100 down:
+long 400 × 0.2% = **+80%**, short 100 × 0.2% = **−20%** → net **+60%**, gross 100%.
+
+Its net exposure, `(N_up − N_down) / N`, moves between −100% and +100% with the market. **We report it as a chart over time.**
+
+**Whipsaw count:** when the two averages are very close, a stock can cross back and forth. A flip that reverses again within 10 trading days counts as a whipsaw. We report how often this happens and what it costs.
+
+### Strategy B: Cross-sectional momentum (12-1)
+
+**Signal:** `momentum = P(t−21) / P(t−252) − 1`, i.e. the last 12 months, skipping the most recent month. Rank all eligible stocks by it.
+
+B bets that **the top 20% will do better than the bottom 20%**, not that they go up or down. If the market crashes and winners fall 10% while losers fall 30%, B still makes money.
+
+**Main version: checked monthly (at month-end)**
+
+| Event | Action |
+|---|---|
+| Stock enters the top 20% | Buy (long) |
+| Stock leaves the top 20% | Sell |
+| Stock enters the bottom 20% | Short |
+| Stock leaves the bottom 20% | Buy back (close the short) |
+
+- Equal size within each side: long side **+50%**, short side **−50%** → net 0, gross 100%. Sizes are reset at every monthly check.
+- If either side has fewer than 20 stocks, hold cash that month. With ~500 stocks this shouldn't happen.
+
+**Comparison version: checked daily, with a buffer**
+
+| Event | Action |
+|---|---|
+| Stock enters the top 20% | Buy at standard size |
+| Stock falls **out of the top 30%** | Sell |
+| Stock enters the bottom 20% | Short at standard size |
+| Stock rises **out of the bottom 30%** | Buy back |
+
+- Standard size = 50% ÷ (number of stocks in 20% of the universe). Example: 50% ÷ 100 stocks = 0.5% each.
+- Sizes are reset to exactly +50% / −50% once a month. Between resets each side's total can drift a little away from 50%, and we report how much.
+- Why the buffer: without it, a stock sitting at the 20% line gets bought one day (#99 of 500), sold the next (#102) and bought again the day after (#98). Each buy-then-sell costs money and gains nothing.
+
+### Both strategies
+- **No stop-losses or profit targets.** The signal is the only exit. Stops could be tested as an optional extra.
+- Between trades, positions are held and their weights **drift with prices**. The code tracks dollar positions.
+
+---
+
+## 4. Data
+
+| Data | Source | Notes |
+|---|---|---|
+| Historical S&P 500 membership | `fja05680/sp500` on GitHub (free) | Which stocks were in the index on each date, through Sept 2026. Record the download date and the repo's commit. |
+| Today's S&P 500 list | Wikipedia "List of S&P 500 companies" | Only for the comparison in 7.1. Save a dated snapshot. |
+| Renamed tickers | Small hand-made table, `config/ticker_renames.csv` | Old ticker → current Yahoo ticker (e.g. `FB` → `META`, `GPS` → `GAP`). Committed to git. |
+| Daily prices (adj. close, close, volume) | yfinance | Download for **every stock that was ever a member**, in batches. **Cache to parquet once**, so backtests never call the internet. Convert tickers for Yahoo (`BRK.B` → `BRK-B`). |
+| Sectors | yfinance (`sector` field) | One source for all stocks, including ones that left the index, so labels are consistent |
+| SPY | yfinance | Market benchmark (alpha/beta) |
+| RSP | yfinance | Real equal-weight S&P 500 ETF, used for the survivorship check |
+| Momentum factor (UMD) + risk-free rate | Ken French Data Library (daily CSVs) | Fill any recent gap in the risk-free rate with the FRED 3-month T-bill |
+
+**Known gap: stocks with no Yahoo data**
+- Yahoo deletes a stock's entire price history once it stops trading. A check on 2026-12-03 found that of the 345 stocks that left the index since 2010, about **234 have no data** (bought out or bankrupt, e.g. Activision, Silicon Valley Bank, Twitter) and about **107 have full data** because they still trade (e.g. Macy's). Phase 1 re-measures this after the renamed tickers are fixed.
+- Share of the real index with no data: roughly **33% in 2010 → 10% in 2022 → 3% in 2025**. The final test period is almost clean.
+- These stocks are left out. The effect goes both ways: missing bankruptcies make results look too good, and missing buyouts (price jumps on the offer) make them look too bad.
+- Phase 1 makes a chart of **"% of the real index we have data for, over time"** for the README.
+
+**Cleaning rules (write these into the README):**
+- Sort by ticker and date. Remove duplicate dates.
+- **Recycled tickers:** if a stock's Yahoo history starts *after* the date it supposedly joined the index, the ticker probably belongs to a different company now. Flag it and leave it out.
+- **Price gaps (e.g. trading halts):** a stock with no price on a day can't be traded that day. Keep the position through the gap. Its return is 0 on the missing days, and the whole move is counted when trading resumes. **Never trade at a stale price.** Every stock in our data still trades today, so gaps are temporary.
+- **Never use adjusted price levels** for anything, e.g. a "price above $5" filter. Use the raw close for those (see section 5).
+- Flag (don't silently drop) zero/negative prices and daily moves above ±50%. Report how many there are.
+- Save a short data-quality summary: number of stocks over time and missing-data %.
+
+---
+
+## 5. Backtest mechanics
+
+- **Returns:** daily, from adjusted close.
+- **Excess returns:** all Sharpe ratios and alphas use returns **above the risk-free rate**. For Strategy B (net 0) this changes nothing. For Strategy A, long-only and SPY it matters.
+- **Trading cost:** charged on every trade as `cost_rate × Σ|new weight − drifted weight|`. This covers flips, entries, exits and the monthly size resets.
+- **Trade log:** every entry and exit is saved to `results/tables/trades_<strategy>.csv`: stock, side (long/short), entry date and price, exit date and price, days held, profit after costs.
+- **Borrow cost:** charged daily as `(annual borrow rate / 252) × total short weight`.
+- **Cost scenarios** (from the original outline):
+
+| Scenario | One-way trading cost | Annual borrow cost |
+|---|---:|---:|
+| Frictionless | 0 bps | 0% |
+| Low | 5 bps | 0.5% |
+| **Base (headline)** | **10 bps** | **1%** |
+| Stress | 25 bps | 3% |
+
+### No look-ahead by design (the information-set rule)
+
+In maths terms: let **F_t be everything known at the close of day t**. A strategy has no look-ahead if every decision made on day t can be computed from F_t alone, i.e. it is *F_t-measurable*. The code enforces this in three ways.
+
+**1. Information gate.**
+- The backtest engine walks forward one day at a time.
+- On day t it hands the strategy `data.as_of(t)`, a view that contains **only rows dated t or earlier**.
+- Signal and strategy functions only ever receive this view. They never see the full dataset or any returns.
+
+**2. Timing lives in one place.**
+- Only the engine applies the delay. A decision made with data up to close t is traded at the close of t+1, so it first earns the move from close t+1 to close t+2.
+- Strategies can't change this.
+
+**3. Tests that prove it** (Phase 2):
+- **Future-scramble test:** replace every price after a date t with random numbers. Every decision up to t must stay exactly the same. If changing the future changes a past decision, the code is cheating.
+- **Leak-detector test:** a deliberately cheating strategy, one that peeks at tomorrow's price, must fail the scramble test. This proves the test catches leaks.
+- **Timing test:** a hand-made example confirms that a signal on day t earns its first return on day t+2.
+
+**Leaks the gate can't catch** (they're baked into data downloaded today), and how each is handled:
+
+| Leak | How it's handled |
+|---|---|
+| Yahoo adjusts old prices for later splits and dividends | Harmless for our signals, because they only compare prices with each other (12-1 ratio, 50-day vs. 200-day). The adjustment scales both sides equally. **Never use adjusted price levels**; use the raw close for those. |
+| Sector labels are today's | Only affects the sector analysis; stated as a limitation |
+| Stocks Yahoo has no data for are missing | The survivorship gap: measured and charted (section 4) |
+| Choosing parameters after seeing results | Period guard below, tuning split (2010–2017 / 2018–2021), final test run once |
+| Statistics over the whole sample (e.g. full-period averages) | Not used anywhere in signals. Ranks are computed within each day only. |
+
+**Evaluation is different.** Metrics such as Sharpe and alpha are calculated after the fact, so they may use the whole period. Only *decisions* go through the gate.
+
+### Other rules
+
+- **Period guard:** config has `period: dev | final`. The code refuses to produce results after 2021-12-31 unless `final` is set, so the final test can't be run by accident.
+- **Reproducibility:** every run reads a YAML config. How often to check (`daily` / `monthly`) and the buffer size are config settings. Random runs use a fixed seed.
+
+---
+
+## 6. Metrics
+
+### Headline metrics (in priority order)
+
+| # | Metric | How | Why |
+|---|---|---|---|
+| 1 | **Net Sharpe ratio + t-stat** | Sharpe = mean / std of daily excess returns × √252. t-stat on monthly returns with Newey-West (3 lags). | Headline number. The t-stat says whether it could be luck (roughly: \|t\| > 2 means probably not). |
+| 2 | **Alpha and beta vs. SPY** | Regress strategy excess return on SPY excess return. Alpha annualised, with its t-stat. | Separates stock-picking from riding the market. Key for Strategy A. |
+| 3 | **Max drawdown** | Largest peak-to-trough fall in net value, with dates | Worst-case pain |
+| 4 | **Cost drag + turnover** | Cost drag = annual gross return − annual net return. Turnover = ½ Σ\|Δw\| per year. | Shows how much trading costs eat |
+| 5 | **Long-leg vs. short-leg returns** | Return contribution of each side | Is the money made buying winners, shorting losers, or both? |
+| 6 | **Information coefficient (IC) + quintile returns** | IC = monthly Spearman correlation between signal and next-month return; report mean IC and t-stat. Quintiles = average next-month return of 5 signal-sorted groups. | Do higher-ranked stocks actually earn more? Strategy A uses the continuous version of its signal, `SMA50 / SMA200 − 1`. |
+
+### Also reported
+- **Net exposure over time** (Strategy A)
+- **Trade stats** from the trade log:
+  - trades per year
+  - average days held
+  - % of trades that made money
+  - average win vs. average loss
+  - whipsaw count (Strategy A)
+- CAGR, annual volatility, Sortino, Calmar, % positive months
+- Rolling 12-month Sharpe
+- **Correlation of Strategy B with Ken French's momentum factor.** Sanity check: if it's low, suspect a bug.
+
+### Benchmarks
+- **SPY:** for long-only comparisons, and for alpha/beta.
+- **Equal-weight universe:** all eligible stocks (historical list), monthly rebalanced.
+- **Long-only momentum:** the long side of B on its own.
+- **Random portfolios:** see 7.3.
+
+### Results tables (made automatically by the code)
+Every run writes its tables to `results/tables/`, both as `.csv` (for analysis) and `.md` (pastes straight into the README and displays nicely on GitHub). **Numbers are never typed by hand.** There is one set of tables for the development period (2010–2021) and one for the final test (2022–2026).
+
+**1. Main summary: `summary_<period>`.** One row per strategy or benchmark. Values are after base costs unless marked gross.
+
+| Strategy | Net Sharpe | t-stat | Likely luck? | Alpha / yr | Alpha t-stat | Beta | Annual return | Volatility | Max drawdown | Cost drag / yr | Turnover / yr | Long side return | Short side return | Mean IC |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| A: MA crossover (daily) | | | | | | | | | | | | | | |
+| A: MA crossover (monthly) | | | | | | | | | | | | | | |
+| B: 12-1 momentum (monthly) | | | | | | | | | | | | | | |
+| B: 12-1 momentum (daily + buffer) | | | | | | | | | | | | | | |
+| B: sector-aware | | | | | | | | | | | | | | |
+| Long-only momentum | | | | | | | | | | | | | | |
+| Equal-weight universe | | | | | | | | | | | | | | |
+| SPY | | | | | | | | | | | | | | |
+
+- **Likely luck?** is "Yes" if |t-stat| < 2, otherwise "No". It's a plain-English read of the t-stat.
+- Tuned versions of A and B are added as extra rows after Phase 5.
+- Columns that don't apply, such as IC for SPY, show "–".
+
+**2. Cost scenarios: `costs_<period>`.** Net Sharpe for each strategy under the four cost levels (frictionless / low / base / stress), one row per strategy.
+
+**3. Trade stats: `trades_summary_<period>`.** One row per strategy:
+- trades per year
+- average days held
+- % of trades that made money
+- average win
+- average loss
+- whipsaws (Strategy A)
+
+**4. Tuning grid: `tuning_grid`** (Phase 5). Every setting tried, with its Sharpe on 2010–2017 and 2018–2021.
+
+**5. Survivorship: `survivorship_dev`.** A and B on the historical list vs. today's list: net Sharpe, t-stat, annual return, and the difference. Shows how much survivorship bias would have flattered the results.
+
+**README version:** a short copy of table 1 with only these columns: Strategy, Net Sharpe, t-stat, Likely luck?, Alpha, Beta, Max drawdown, Cost drag. The full tables are linked.
+
+---
+
+## 7. Analyses
+
+All run on **2010–2021 only** until the final test.
+
+### 7.1 Survivorship check
+1. **Data check** (full period, because no strategies are involved). One chart compares three equal-weight portfolios:
+   - **RSP**, the real equal-weight S&P 500 ETF, which held the actual members at each point in time.
+   - **Our universe:** the historical list, using stocks with Yahoo data.
+   - **Today's list.**
+
+   The gap between today's list and RSP shows how big the bias would have been. The gap between our universe and RSP shows how much is left. Allow for RSP's ~0.2% yearly fee, and note that it rebalances quarterly, not monthly.
+2. **Strategy check** (2010–2021 only). Run A and B on both lists. The difference shows how much survivorship bias would have flattered the strategy results (table 5).
+
+### 7.2 Cost sensitivity
+Rerun A and B under all four cost scenarios. Chart: Sharpe at each cost level.
+
+### 7.3 Random benchmark
+Run each strategy 500 times with random stock picks, then plot the distribution of Sharpe ratios with the real strategy marked on it. **Compare returns before costs**, because random picks trade far more than the real strategies.
+- **Random B:** each month, pick the same number of random longs and shorts.
+- **Random A:** each day, use the **same number of longs and shorts as real A** but shuffle which stocks get them. Net exposure stays identical, so the random runs capture market timing alone. **If real A beats random A, the trend signal picks stocks. If not, A is just market timing.** This directly answers sub-question 2.
+
+### 7.4 Sector analysis
+- Chart which sectors make up B's long and short sides over time.
+- Contribution of each sector to return.
+- **Sector-aware variant of B:** rank stocks *within* each sector (top/bottom 20% of each sector) and compare with plain B.
+- Limitation to state: sectors are Yahoo's current labels, applied to the whole history. Some companies changed sector over time. For example, Google, Meta and Netflix were moved into Communication Services in 2018.
+
+### 7.5 Daily vs. monthly checking
+- Compare B monthly with B daily-with-buffer: number of trades, cost drag and net Sharpe.
+- Do the same for A (daily vs. monthly). It's just a config setting, so there's no extra work.
+- The question it answers: does checking more often help after costs, or does it just add trading?
+
+### 7.6 Parameter tuning (later phase, see Phase 5)
+
+---
+
+## 8. Build order
+
+### Phase 0: Setup
+- `git init`, virtual environment, `requirements.txt`, folder structure, `.gitignore` (exclude `data/`).
+- Write `config/baseline.yaml` and start `research_log.md`.
+
+### Phase 1: Data
+- Download:
+  - the historical membership list and today's list
+  - prices and sectors for every stock that was ever a member
+  - SPY, RSP and Ken French data
+- Build the renamed-tickers table and run the recycled-ticker check.
+- Clean and save to parquet.
+- Produce:
+  - the data-quality summary
+  - the "% of the index we have data for" chart
+  - the survivorship data check (7.1, part 1)
+
+### Phase 2: Backtest engine + tests
+- Build the **information gate** (`data.as_of(t)`) first. Everything else is built on top of it.
+- `signals.py` → `portfolio.py` (entry/exit rules, sizing) → `backtest.py` (day-by-day loop, timing, costs, trade log) → `metrics.py`.
+- Support both daily and monthly checking from the start.
+- Tests:
+  - **Future-scramble test:** scramble all prices after date t; every decision up to t must be unchanged.
+  - **Leak-detector test:** a deliberately cheating strategy must fail the scramble test.
+  - **Timing test:** a signal on day t earns its first return on day t+2.
+  - **Hand-calculated test:** 2 stocks, 3 days, known prices and costs. The engine must match the hand-calculated result exactly.
+
+### Phase 3: Baseline results (2010–2021)
+- A (daily) and B (monthly) at base cost: all headline metrics, trade stats, core charts.
+- UMD correlation check.
+
+### Phase 4: Extra analyses (2010–2021)
+- Cost scenarios.
+- Random benchmark.
+- Sector analysis + sector-aware B.
+- Daily vs. monthly checking (B daily-with-buffer, A monthly).
+- Survivorship strategy check: A and B on both lists (7.1, part 2).
+
+### Phase 5: Parameter tuning (later)
+- Small grid only:
+
+| Parameter | Values |
+|---|---|
+| MA windows (A) | 20/100, 50/200, 100/250 |
+| Lookback (B) | 6-1, 9-1, 12-1 months |
+| Tail size (B) | 10%, 20%, 30% |
+
+- Evaluate each setting on **2010–2017**, check on **2018–2021**.
+- Pick the setting that does well **and whose neighbours also do well**, not the single best Sharpe.
+- Show the full grid as a heatmap. That's also the parameter-sensitivity chart.
+- Log every tried setting in `research_log.md`, including failures. Then freeze.
+
+### Phase 6: Final test (once)
+- Set `period: final`. Run the frozen configs (untuned baseline, tuned, sector-aware B) on 2022–Nov 2026.
+- Report the results whatever they are. If a bug is found, fix it, rerun **all** periods, and record it in the log.
+
+### Phase 7: README + polish
+- Write the README (section 10), export charts, check that a fresh clone runs end to end.
+
+---
+
+## 9. Folder structure
+
+```
+Momentum Trading/
+├── README.md               ← the report
+├── PLAN.md                 ← this file
+├── research_log.md         ← every experiment: date, change, result, decision
+├── requirements.txt
+├── config/
+│   ├── baseline.yaml
+│   ├── tuned.yaml          (Phase 5)
+│   └── ticker_renames.csv  old ticker → current Yahoo ticker
+├── data/                   (git-ignored)
+│   ├── raw/
+│   └── processed/
+├── src/momentum/
+│   ├── data.py             download, clean, cache, and the as_of(t) information gate
+│   ├── universe.py         historical membership + eligibility (who can be picked each day)
+│   ├── signals.py          moving averages, 12-1 momentum
+│   ├── portfolio.py        signals → target weights (A, B, sector-aware, random)
+│   ├── backtest.py         weights → daily returns, drift, costs
+│   ├── metrics.py          Sharpe, t-stat, alpha/beta, drawdown, IC, ...
+│   └── plots.py
+├── scripts/
+│   ├── get_data.py
+│   └── run_backtest.py     reads a config, writes results/
+├── tests/
+│   ├── test_no_lookahead.py    future-scramble + leak-detector tests
+│   └── test_backtest_math.py   hand-calculated + timing tests
+├── notebooks/
+│   └── explore.ipynb       optional, for exploring only
+├── results/
+│   ├── figures/
+│   └── tables/
+└── Pre-Brainstorm/         original idea docs
+```
+
+**Libraries:** pandas, numpy, scipy, statsmodels (Newey-West, regressions), matplotlib, yfinance, pyarrow, pyyaml, requests, lxml, pytest.
+
+---
+
+## 10. README outline (the final report)
+
+1. **One-paragraph summary** with the short results table (section 6) for both the development period and the final test.
+2. **Question:** the main question in plain words.
+3. **Data and universe:** sources, dates, cleaning rules, historical membership, the "% of the index we have data for" chart, and survivorship check results.
+4. **Strategies:** the rules from section 3, including the entry/exit tables and the 500-stock example.
+5. **Method:** timing, costs, data split, why the final test was run once, and **how look-ahead is prevented**: the information gate, the scramble and leak-detector tests, and the table of leaks the gate can't catch.
+6. **Results:** 4–5 key charts.
+   - cumulative returns (log scale)
+   - drawdowns
+   - Strategy A net exposure
+   - quintile returns
+   - random-benchmark distribution
+   - plus a trade-stats table
+7. **Robustness:** cost sensitivity, daily vs. monthly checking, sector analysis, tuning heatmap, untuned vs. tuned.
+8. **Final test results.**
+9. **Limitations:**
+   - survivorship bias: stocks with no Yahoo data are left out, with the measured share over time and the RSP comparison
+   - today's sector labels (from Yahoo)
+   - assumed borrow costs
+   - yfinance data quality
+   - short final-test period (wide uncertainty)
+   - one universe only
+10. **How to run:** setup and commands.
+
+---
+
+## 11. Optional extras (only if everything above is done)
+- Volatility scaling (reduces momentum crashes)
+- Fama-French factor regression (FF5 + momentum)
+- Stop-loss rules, tested separately from the main signals
+- Paid data that includes delisted stocks (e.g. Norgate), to close the remaining survivorship gap

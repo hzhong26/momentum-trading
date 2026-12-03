@@ -1,0 +1,58 @@
+# Baseline configuration: every value comes from PLAN.md.
+# Do not edit this to "try something". Copy it to a new config file and log the
+# experiment in research_log.md instead, so the baseline stays frozen.
+
+name: baseline
+
+# dev   = 2010-01-01 .. 2021-12-31 (build, analyse, tune)
+# final = 2022-01-01 .. final_end  (run ONCE at the end, Phase 6)
+period: dev
+
+dates:
+  download_start: 2008-01-01   # ~2 years of warm-up before results start
+  dev_start: 2010-01-01
+  dev_end: 2021-12-31
+  tuning_train_end: 2017-12-31 # Phase 5: try settings on 2010-2017, check on 2018-2021
+  final_start: 2022-01-01
+  final_end: 2026-11-30
+
+universe:
+  membership: historical       # historical (fja05680/sp500) | today (Wikipedia, comparison only)
+  min_history_days: 252        # covers the 200-day average and 12-1 momentum
+
+execution:
+  trade_lag_days: 1            # signal at close t -> trade at close t+1
+
+portfolio:
+  gross_exposure: 1.0          # long size + short size = 100% of capital
+
+strategy_a:                    # moving-average crossover (time-series momentum)
+  short_window: 50
+  long_window: 200
+  check_frequency: daily       # daily | monthly
+  whipsaw_days: 10             # a flip reversed within this many days counts as a whipsaw
+
+strategy_b:                    # 12-1 cross-sectional momentum
+  lookback_days: 252
+  skip_days: 21
+  entry_pct: 0.20              # enter when in the top / bottom 20%
+  exit_pct: 0.20               # exit when outside this band; same as entry = no buffer
+                               # (daily-with-buffer variant uses 0.30)
+  check_frequency: monthly     # daily | monthly
+  min_stocks_per_side: 20      # fewer than this on either side -> hold cash
+  sector_aware: false          # true = rank within each sector
+
+costs:
+  scenario: base               # headline scenario
+  scenarios:
+    frictionless: {trade_bps: 0,  borrow_annual: 0.000}
+    low:          {trade_bps: 5,  borrow_annual: 0.005}
+    base:         {trade_bps: 10, borrow_annual: 0.010}
+    stress:       {trade_bps: 25, borrow_annual: 0.030}
+
+evaluation:
+  trading_days_per_year: 252
+  newey_west_lags: 3           # t-stat on monthly returns
+  luck_t_threshold: 2.0        # |t| below this -> "Likely luck? Yes"
+  random_runs: 500
+  random_seed: 42
