@@ -376,6 +376,19 @@ Run each strategy 500 times with random stock picks, then plot the distribution 
 - Sector analysis + sector-aware B.
 - Daily vs. monthly checking (B daily-with-buffer, A monthly).
 - Survivorship strategy check: A and B on both lists (7.1, part 2).
+- **Built as `scripts/make_checks.py`** (about 4 minutes; the random runs use 8 processes). It writes:
+  - **tables:** `costs`, `random_benchmark`, `sector_exposure`, `sector_compare`, `survivorship`, `frequency`
+  - **charts:** `costs`, `random_a`, `random_b`, `sector_tilt`, `sector_contribution`
+
+  All files get the suffix `_dev`. Sector-aware B also appears in the main `summary` table.
+- **Random A design:**
+  - Each month it gives A's exact number of up-bets and down-bets to random stocks.
+  - On other days, whenever A's count of up-trending holdings changes, it flips that many random holdings at the same size.
+  - Checked on real data: its net exposure correlates **1.000** with A's (average gap 0.5%), so only stock choice differs.
+- **Random B:** each month, B's number of longs and shorts drawn at random from the stocks B could rank.
+- **Sector-aware B:**
+  - Top and bottom 20% *within each sector*, equal weight overall.
+  - Stocks without a sector label are skipped. Monthly only.
 
 ### Phase 5: Parameter tuning, as a sensitivity check (later)
 **Purpose (revised 2026-12-04):** check whether *any* reasonable setting works, not hunt for the best one. The Phase 2 preview showed B's signal has no predictive power in 2010–2021 (IC ≈ 0), and a 4-year check period can't separate settings that differ by less than ~±0.5 Sharpe. Picking the best of 9 settings would mostly pick luck.

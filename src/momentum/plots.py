@@ -194,3 +194,69 @@ def bar_chart(
         ax.legend(loc="upper left", frameon=False, fontsize=9, labelcolor=INK, ncols=n)
     ax.margins(y=0.15)
     return _save(fig, name)
+
+
+# Diverging pair from the reference palette: red (negative) <-> grey midpoint <-> blue (positive)
+NEG, MID, POS = "#ec4647", "#efefef", "#257de0"
+
+
+def histogram(values, real: float, name: str, title: str, subtitle: str | None = None,
+              color: str = SERIES[0], real_label: str = "Real", bins: int = 30) -> Path:
+    """Distribution of random results in quiet grey, with the real result as one coloured line."""
+    fig, ax = _figure(height=4.0)
+    ax.hist(values, bins=bins, color=AXIS, edgecolor=SURFACE, linewidth=1, zorder=2)
+    ax.axvline(real, color=color, linewidth=2.5, zorder=3)
+    top = ax.get_ylim()[1]
+    ax.annotate(real_label, (real, top * 0.92), xytext=(8, 0), textcoords="offset points", fontsize=9, color=INK,
+                va="center", ha="left" if real <= np.median(values) + 2 * np.std(values) else "right")
+    ax.set_ylabel("Random runs", fontsize=9)
+    _titles(ax, title, subtitle)
+    return _save(fig, name)
+
+
+def heatmap(df: pd.DataFrame, name: str, title: str, subtitle: str | None = None, fmt: str = "{:+.0%}") -> Path:
+    """Rows x columns of signed values on the diverging scale, each cell labelled."""
+    from matplotlib.colors import LinearSegmentedColormap
+
+    cmap = LinearSegmentedColormap.from_list("div", [NEG, MID, POS])
+    lim = float(np.nanmax(np.abs(df.to_numpy()))) or 1.0
+    fig, ax = plt.subplots(figsize=(9, 0.38 * len(df) + 1.6), dpi=DPI)
+    fig.patch.set_facecolor(SURFACE)
+    ax.imshow(df.to_numpy(), cmap=cmap, vmin=-lim, vmax=lim, aspect="auto")
+    ax.set_xticks(range(df.shape[1]), [str(c) for c in df.columns])
+    ax.set_yticks(range(df.shape[0]), list(df.index))
+    ax.tick_params(colors=INK_2, labelsize=9, length=0)
+    for side in ax.spines.values():
+        side.set_visible(False)
+    ax.set_xticks(np.arange(-0.5, df.shape[1]), minor=True)
+    ax.set_yticks(np.arange(-0.5, df.shape[0]), minor=True)
+    ax.grid(which="minor", color=SURFACE, linewidth=2)
+    ax.tick_params(which="minor", length=0)
+    for (r, c), v in np.ndenumerate(df.to_numpy()):
+        if not np.isnan(v):
+            label = fmt.format(0.0 if abs(v) < 0.005 else v).replace("+0%", "0%")
+            ax.text(c, r, label, ha="center", va="center", fontsize=7.5,
+                    color="#ffffff" if abs(v) > 0.6 * lim else INK)
+    _titles(ax, title, subtitle)
+    return _save(fig, name)
+
+
+def hbar(values: pd.Series, name: str, title: str, subtitle: str | None = None, fmt: str = "{:+.1%}") -> Path:
+    """Horizontal bars sorted by value; positive blue, negative red, value at each bar's end."""
+    v = values.sort_values()
+    fig, ax = _figure(height=0.32 * len(v) + 1.4)
+    ax.grid(False)
+    ax.grid(True, axis="x", color=GRID, linewidth=1)
+    colors = [POS if x >= 0 else NEG for x in v]
+    ax.barh(range(len(v)), v.to_numpy(), color=colors, height=0.6, zorder=2)
+    ax.set_yticks(range(len(v)), list(v.index))
+    ax.axvline(0, color=AXIS, linewidth=1, zorder=1)
+    span = float(v.abs().max()) or 1.0
+    for i, x in enumerate(v):
+        ax.annotate(fmt.format(x), (x, i), xytext=(4 if x >= 0 else -4, 0), textcoords="offset points",
+                    ha="left" if x >= 0 else "right", va="center", fontsize=8.5, color=INK)
+    ax.set_xlim(min(0, v.min()) - 0.25 * span, max(0, v.max()) + 0.25 * span)
+    digits = 1 if span < 0.03 else 0
+    ax.xaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: f"{x:+.{digits}%}" if abs(x) > 1e-12 else "0%"))
+    _titles(ax, title, subtitle)
+    return _save(fig, name)

@@ -28,10 +28,11 @@ VARIANTS = {  # key -> table label
     "B": "B: 12-1 momentum (monthly)",
     "B_daily": "B: daily, no buffer",
     "B_daily_buffer": "B: daily + buffer",
+    "B_sector": "B: sector-aware",
     "B_long_only": "Long-only momentum",
     "EW": "Equal-weight universe",
 }
-SIGNAL_OF = {"A": "A", "A_monthly": "A", "B": "B", "B_daily": "B", "B_daily_buffer": "B", "B_long_only": "B"}
+SIGNAL_OF = {"A": "A", "A_monthly": "A", "B": "B", "B_daily": "B", "B_daily_buffer": "B", "B_sector": "B", "B_long_only": "B"}
 
 
 def main() -> None:

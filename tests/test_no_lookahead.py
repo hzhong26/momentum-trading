@@ -14,7 +14,8 @@ from conftest import flat_rf, random_market
 from momentum import data
 from momentum.backtest import Costs, run_backtest
 from momentum.market import MarketData
-from momentum.portfolio import CrossSectionalMomentum, Orders, Strategy, TrendFollowing
+from momentum.portfolio import (CrossSectionalMomentum, Orders, RandomMomentum, RandomTrend, Strategy,
+                                TrendFollowing)
 
 STRATEGIES = {
     "A daily": lambda: TrendFollowing(50, 200, check="daily"),
@@ -22,6 +23,9 @@ STRATEGIES = {
     "B monthly": lambda: CrossSectionalMomentum(min_per_side=5),
     "B daily buffer": lambda: CrossSectionalMomentum(exit=0.3, check="daily", min_per_side=5),
     "B long only": lambda: CrossSectionalMomentum(long_only=True, min_per_side=5),
+    "B sector-aware": lambda: CrossSectionalMomentum(sector_aware=True, min_per_side=5),
+    "A random": lambda: RandomTrend(seed=11),
+    "B random": lambda: RandomMomentum(min_per_side=5, seed=11),
 }
 
 
@@ -45,8 +49,9 @@ def run(market, strategy, start, end):
 
 def changed_before(make_strategy, px, mem, t, start_i, end_i, min_history=252):
     """True if scrambling the data after day t changes any decision or return up to day t."""
-    real = MarketData(px, mem, min_history=min_history)
-    fake = MarketData(*scramble_after(px, mem, t), min_history=min_history)
+    sectors = pd.Series([["Tech", "Energy", "Health"][k % 3] for k in range(px.shape[1])], index=px.columns)
+    real = MarketData(px, mem, min_history=min_history, sectors=sectors)
+    fake = MarketData(*scramble_after(px, mem, t), min_history=min_history, sectors=sectors)
     s, e, td = px.index[start_i], px.index[end_i], px.index[t]
     a, b = run(real, make_strategy(real), s, e), run(fake, make_strategy(fake), s, e)
     # The test only means something if trading happened before t and the scramble bit after t.

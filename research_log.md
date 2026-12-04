@@ -67,6 +67,16 @@ Looked at once, to confirm the engine produces sensible output:
 | EXP-001 | 2026-12-04 | Trades (`trades_summary_dev`) | A: 32% of trades profitable, avg win +29.6% vs loss −13.1%, 312 whipsaws. B: 47% profitable. B daily without buffer: 61% of positions held ≤ 5 days. |
 | EXP-001 | 2026-12-04 | UMD check (`umd_check_dev`) | Correlation 0.92 daily / 0.89 monthly, same direction in 81% of months. B (before costs, UMD's size) −1.0%/yr vs UMD +2.4%/yr. |
 
+## Phase 4: extra checks (2010–2021)
+
+| ID | Date | What | Result |
+|---|---|---|---|
+| EXP-002 | 2026-12-04 | Cost levels (`costs_dev`), Sharpe at free / low / base / stress | **A** 0.18 / 0.15 / 0.12 / 0.01. **B** −0.05 / −0.12 / −0.18 / −0.39. **B daily, no buffer** −0.01 / −0.17 / −0.34 / −0.85. **Long-only** 0.75 / 0.73 / 0.71 / 0.67. B is below zero even with no costs, so costs make a weak signal worse but aren't the reason it fails. |
+| EXP-003 | 2026-12-04 | Random picks, 500 runs each, Sharpe before costs (`random_benchmark_dev`) | **A** 0.18 vs. a random average of 0.22 (middle 90%: 0.18 to 0.27); **94% of random versions did at least as well**. With identical market timing, A's trend-based stock picks were slightly worse than chance, so A's small return comes from market timing alone. **B** −0.05 vs. a random average of 0.01 (middle 90%: −0.42 to 0.45); 62% at least as good, so B is indistinguishable from random picks. |
+| EXP-004 | 2026-12-04 | Sectors (`sector_exposure_dev`, `sector_compare_dev`) | B's total net sector bets averaged 46% of capital. Biggest drags per year: Energy −0.77%, Financials −0.41%. Biggest gains: Technology +0.54%, Industrials +0.39%. **Sector-aware B** cut the bets to 1.4% and improved B slightly: Sharpe −0.16 vs. −0.18, −0.8% vs. −1.6% a year, max drawdown −20.6% vs. −26.5%. Removing sector bets lowered risk but didn't create an edge. |
+| EXP-005 | 2026-12-04 | Survivorship: same strategies on today's list (`survivorship_dev`) | Today's list inflates **long-only** by +7.1%/yr (Sharpe 0.71 → 0.99), **A** by +1.6%/yr (0.12 → 0.26) and **B** by only +0.6%/yr (−0.18 → −0.13). Long-short B is barely affected because the bias hits both sides. Our historical list removes about 80% of the bias, so what's left probably moves B by only ~0.1–0.2%/yr. Survivorship is unlikely to explain much of the 3.4%/yr gap to Ken French's UMD. |
+| EXP-006 | 2026-12-04 | Daily vs. monthly checking (`frequency_dev`) | B's Sharpe before costs is about the same whichever way it's checked: monthly −0.05, daily −0.01, daily + buffer 0.01. Checking daily adds no signal, only cost. Trading cost per unit of size: 0.64% / 2.61% / 1.05% a year. A daily and A monthly both have net Sharpe 0.12. |
+
 ## Plan changes
 
 | Date | Change | Why |

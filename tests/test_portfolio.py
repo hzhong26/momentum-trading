@@ -115,3 +115,52 @@ def test_equal_weight_universe_holds_every_eligible_stock_equally():
     o = EqualWeightUniverse().decide(m.view(len(m.dates) - 1), np.zeros(40))
     assert o.replace_all and len(o.targets) == 40
     assert all(w == pytest.approx(1 / 40) for w in o.targets.values())
+
+
+def test_sector_aware_b_takes_the_tails_of_each_sector():
+    from momentum.portfolio import CrossSectionalMomentum
+
+    g = np.linspace(-0.002, 0.002, 40)
+    sectors = pd.Series(["Tech"] * 20 + ["Energy"] * 20, index=[f"S{k:03d}" for k in range(40)])
+    m = growth_market(g, sectors=sectors)
+    o = CrossSectionalMomentum(sector_aware=True, min_per_side=2).decide(m.view(len(m.dates) - 1), np.zeros(40))
+    longs = sorted(j for j, w in o.targets.items() if w > 0)
+    shorts = sorted(j for j, w in o.targets.items() if w < 0)
+    assert longs == [16, 17, 18, 19, 36, 37, 38, 39]   # top 20% of each sector
+    assert shorts == [0, 1, 2, 3, 20, 21, 22, 23]      # bottom 20% of each sector
+    assert sum(o.targets.values()) == pytest.approx(0.0)
+
+
+def test_random_b_holds_as_many_random_longs_and_shorts_as_b():
+    from momentum.portfolio import RandomMomentum
+
+    m = growth_market(np.linspace(-0.002, 0.002, 100))
+    o = RandomMomentum(seed=7).decide(m.view(len(m.dates) - 1), np.zeros(100))
+    longs = {j for j, w in o.targets.items() if w > 0}
+    shorts = {j for j, w in o.targets.items() if w < 0}
+    assert len(longs) == len(shorts) == 20 and not longs & shorts
+    assert longs != set(range(80, 100))  # not the real top 20% (random)
+
+
+def test_random_a_matches_a_up_and_down_counts_with_random_stocks():
+    from momentum.portfolio import RandomTrend
+
+    g = np.array([0.001] * 7 + [-0.001] * 3)
+    m = growth_market(g)
+    v = m.view(len(m.dates) - 1)
+    real = TrendFollowing().decide(v, np.zeros(10)).targets
+    rand = RandomTrend(seed=3).decide(v, np.zeros(10)).targets
+    assert sum(w > 0 for w in rand.values()) == sum(w > 0 for w in real.values()) == 7
+    assert sum(rand.values()) == pytest.approx(sum(real.values()))  # same net exposure
+
+
+def test_random_a_flips_as_many_stocks_as_a_on_a_normal_day():
+    from momentum.portfolio import RandomTrend
+
+    m = growth_market(np.array([0.001, -0.001, 0.001, 0.001]), end="2021-06-29", min_history=200)
+    v = m.view(len(m.dates) - 1)
+    w = np.array([0.25, 0.25, -0.25, 0.25])  # A would want 3 up (stocks 0, 2, 3), random holds 3 up already
+    assert RandomTrend(seed=1).decide(v, w) is None
+    w2 = np.array([0.25, -0.25, -0.25, -0.25])  # holds 1 up, A has 3 up -> flip 2 random shorts to long
+    o = RandomTrend(seed=1).decide(v, w2)
+    assert len(o.targets) == 2 and all(t == 0.25 for t in o.targets.values())
