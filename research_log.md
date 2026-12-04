@@ -101,6 +101,27 @@ Rule fixed and committed before running (`e822f52`). Score = net Sharpe on 2010�
 - **A:** the near-miss was **100/250**: Sharpe 0.45 in 2010–2017 and −0.004 in 2018–2021, return +0.25%/yr, t −0.09. It fails rule 1 by a hair; the rule is applied as written. Its monthly-checked version was 0.43 / 0.08.
 - **Multiple testing:** 12 settings were tried. Even a passing setting would have needed the final test to confirm it.
 
+## Phase 6: final test (run once)
+
+Run **once** on 2026-12-04 at 13:45, with code at commit `2648e29` and `config/final.yaml` (the locked textbook settings from `tuned.yaml`, `period: final`). Period: 2022-01-03 to 2026-11-30. Nothing was changed after seeing the results.
+
+| ID | What | Result |
+|---|---|---|
+| EXP-019 | Main results (`summary_final`), after costs | **A** Sharpe −0.37 (t −0.83): returned 0.9%/yr vs. a T-bill average of 4.0%. **B** 0.17 (t 0.41), +5.3%/yr. B daily + buffer 0.21, B daily 0.13, sector-aware 0.07. **Long-only** 0.39, **equal-weight** 0.32, **SPY** 0.44 (t 1.06). Every row is "likely luck"; five years with a bear market in 2022 is short. |
+| EXP-019 | Signal quality (`signal_quality_final`) | **B's ranking pointed the right way this time:** next-month return rose from +0.56% (weakest fifth) to +1.17% (strongest fifth). Mean IC 0.026 (t 0.92), positive in 61% of months. A's IC was 0.005. |
+| EXP-019 | Random picks (`random_benchmark_final`), before costs | A −0.26 vs. a random average of −0.29 (39% of random runs at least as good). B 0.28 vs. a random average of −0.01 (25% at least as good): better than most random picks, but not an extreme result. |
+| EXP-019 | UMD check (`umd_check_final`) | Correlation 0.88 daily / 0.89 monthly, same direction in 86% of months. **B +9.5%/yr vs. UMD +9.7%/yr** (same size, before costs). The 2010–2021 gap closed. |
+| EXP-019 | Costs, survivorship, daily vs. monthly (`costs_final`, `survivorship_final`, `frequency_final`) | B: Sharpe 0.28 before costs, 0.17 at base costs, −0.02 at stress costs. Today's list would inflate long-only by +9.4%/yr, A by +1.5% and B by +0.9%. Daily checking again cost far more: 2.61% vs. 0.65% per unit of size. |
+| EXP-020 | Combined 2010–2026 (`dev_vs_final`) | A 0.01 (t −0.02), B −0.07 (t −0.39), long-only 0.62, equal-weight 0.70, SPY 0.75. Over 17 years neither momentum strategy beat T-bills by a measurable amount, let alone the market. |
+
+**Reading:**
+- Momentum (B) did better in 2022–2026 than in 2010–2021, and it tracked the academic factor closely while doing so. So the factor recovered in these years and our implementation captured it.
+- It still wasn't statistically reliable, and after costs it only slightly beat T-bills.
+- A's trend-following lost money relative to T-bills in a market without lasting trends.
+- The combined 17-year verdict is unchanged: no reliable edge after costs.
+
+Note: SPY's alpha t-stat in the full `summary` tables is meaningless (SPY regressed on itself: alpha 0, beta 1).
+
 ## Plan changes
 
 | Date | Change | Why |

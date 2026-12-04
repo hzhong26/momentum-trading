@@ -1,0 +1,52 @@
+# Final test (Phase 6): the locked settings from config/tuned.yaml, with period: final.
+# Run once, at code commit 2648e29. Do not edit.
+name: final
+period: final
+dates:
+  download_start: 2008-01-01
+  dev_start: 2010-01-01
+  dev_end: 2021-12-31
+  tuning_train_end: 2017-12-31
+  final_start: 2022-01-01
+  final_end: 2026-11-30
+universe:
+  membership: historical
+  min_history_days: 252
+execution:
+  trade_lag_days: 1
+portfolio:
+  gross_exposure: 1.0
+strategy_a:
+  short_window: 50
+  long_window: 200
+  check_frequency: daily
+  whipsaw_days: 10
+strategy_b:
+  lookback_days: 252
+  skip_days: 21
+  entry_pct: 0.2
+  exit_pct: 0.2
+  check_frequency: monthly
+  min_stocks_per_side: 20
+  sector_aware: false
+costs:
+  scenario: base
+  scenarios:
+    frictionless:
+      trade_bps: 0
+      borrow_annual: 0.0
+    low:
+      trade_bps: 5
+      borrow_annual: 0.005
+    base:
+      trade_bps: 10
+      borrow_annual: 0.01
+    stress:
+      trade_bps: 25
+      borrow_annual: 0.03
+evaluation:
+  trading_days_per_year: 252
+  newey_west_lags: 3
+  luck_t_threshold: 2.0
+  random_runs: 500
+  random_seed: 42

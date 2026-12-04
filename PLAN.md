@@ -430,6 +430,10 @@ Otherwise keep the textbook settings for the final test. The heatmap is reported
 ### Phase 6: Final test (once)
 - Set `period: final`. Run the frozen configs (untuned baseline, tuned, sector-aware B) on 2022–Nov 2026.
 - Report the results whatever they are. If a bug is found, fix it, rerun **all** periods, and record it in the log.
+- **Done 2026-12-04**, once, at commit `2648e29` with `config/final.yaml`.
+  - `make_results.py` and `make_checks.py` wrote every `_final` table and chart.
+  - `scripts/make_comparison.py` wrote `dev_vs_final` (development vs. final vs. combined 2010–2026) and `growth_2010_2026`.
+  - Results: B 0.17 Sharpe (t 0.41), A −0.37, SPY 0.44. Combined 2010–2026: A 0.01, B −0.07, SPY 0.75. Details in `research_log.md`.
 
 ### Phase 7: README + polish
 - Write the README (section 10), export charts, check that a fresh clone runs end to end.

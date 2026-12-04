@@ -117,6 +117,7 @@ def line_chart(
     zero_line: bool = False,
     notes: list[tuple] | None = None,
     legend_loc: str = "upper left",
+    vline: tuple | None = None,
 ) -> Path:
     """Lines in fixed colours, a legend (2+ series) and a label at each line's end.
 
@@ -138,6 +139,10 @@ def line_chart(
             ends.append((s.index[-1], s.iloc[-1], end_fmt.format(s.iloc[-1])))
     if zero_line:
         ax.axhline(0, color=AXIS, linewidth=1, zorder=1)
+    if vline is not None:  # (x, label): e.g. where the final test starts
+        ax.axvline(vline[0], color=INK_2, linewidth=1, zorder=1)
+        ax.annotate(vline[1], (vline[0], 1), xycoords=("data", "axes fraction"), xytext=(6, -4),
+                    textcoords="offset points", va="top", fontsize=8.5, color=INK_2)
     if log:
         ax.set_yscale("log")
         ax.yaxis.set_major_locator(mticker.LogLocator(base=10, subs=(1.0, 2.0, 5.0)))
