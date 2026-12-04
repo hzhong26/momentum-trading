@@ -106,3 +106,12 @@ def test_only_one_share_class_per_company_is_eligible():
     classes = pd.DataFrame({"keep": ["GOOGL"], "drop": ["GOOG"], "reason": ["same company"]})
     v = MarketData(px, mem, share_classes=classes).view(299)
     assert v.eligible.tolist() == [False, True, True]
+
+
+def test_equal_weight_universe_holds_every_eligible_stock_equally():
+    from momentum.portfolio import EqualWeightUniverse
+
+    m = growth_market(np.linspace(-0.001, 0.001, 40))
+    o = EqualWeightUniverse().decide(m.view(len(m.dates) - 1), np.zeros(40))
+    assert o.replace_all and len(o.targets) == 40
+    assert all(w == pytest.approx(1 / 40) for w in o.targets.values())

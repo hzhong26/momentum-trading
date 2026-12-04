@@ -58,6 +58,15 @@ Looked at once, to confirm the engine produces sensible output:
 - **B vs. Ken French's momentum factor** (same size, before costs): correlation 0.92 daily, same direction in 81% of months, but about 3.4%/yr lower (−1.0% vs +2.4%). Likely reasons: large caps only (half of UMD is small caps), more extreme 20% tails, and missing bankrupt stocks on the short side.
 - **No parameters were changed** because of these numbers.
 
+## Phase 3: official baseline results (2010–2021, base costs)
+
+| ID | Date | What | Result |
+|---|---|---|---|
+| EXP-001 | 2026-12-04 | Frozen baseline, all variants (`summary_dev`) | A daily: Sharpe 0.12, t 0.35, alpha −1.8%. B monthly: Sharpe −0.18, t −0.76, beta −0.02. B daily no buffer −0.34; B daily + buffer −0.17 (1.18× size). Long-only momentum 0.71 (alpha −2.1%, beta 1.11). Equal-weight universe 0.84. SPY 0.88. Every momentum strategy is "likely luck"; none beat SPY or the equal-weight universe. |
+| EXP-001 | 2026-12-04 | Signal quality (`signal_quality_dev`) | Mean IC: A −0.010 (t −0.55), B −0.001 (t −0.04). IC was positive in 48–49% of months. Top-minus-bottom quintile: −0.08% / −0.07% a month. Neither signal ranked next-month returns. |
+| EXP-001 | 2026-12-04 | Trades (`trades_summary_dev`) | A: 32% of trades profitable, avg win +29.6% vs loss −13.1%, 312 whipsaws. B: 47% profitable. B daily without buffer: 61% of positions held ≤ 5 days. |
+| EXP-001 | 2026-12-04 | UMD check (`umd_check_dev`) | Correlation 0.92 daily / 0.89 monthly, same direction in 81% of months. B (before costs, UMD's size) −1.0%/yr vs UMD +2.4%/yr. |
+
 ## Plan changes
 
 | Date | Change | Why |

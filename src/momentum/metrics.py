@@ -162,6 +162,36 @@ def summarize(result, market_excess: pd.Series, gross_result=None, nw_lags: int 
     return out
 
 
+def summarize_returns(name: str, returns: pd.Series, rf: pd.Series, market_excess: pd.Series,
+                      nw_lags: int = 3, luck_t: float = 2.0) -> dict:
+    """Metrics for a plain return series with no trades (e.g. SPY buy-and-hold)."""
+    rf = rf.reindex(returns.index)
+    excess = returns - rf
+    t_stat = cautious_tstat(monthly(returns) - monthly(rf), nw_lags)
+    ann = annual_return(returns)
+    mdd = max_drawdown(returns)
+    return {
+        "strategy": name, "start": returns.index[0].date(), "end": returns.index[-1].date(),
+        "net_sharpe": sharpe(excess), "t_stat": t_stat, "likely_luck": "Yes" if abs(t_stat) < luck_t else "No",
+        **alpha_beta(excess, market_excess.reindex(returns.index)),
+        "annual_return": ann, "volatility": float(returns.std() * np.sqrt(DAYS)), **mdd,
+        "avg_net_exposure": 1.0, "avg_size": 1.0, "annual_return_size_adj": ann,
+        "volatility_size_adj": float(returns.std() * np.sqrt(DAYS)), "max_drawdown_size_adj": mdd["max_drawdown"],
+        "sortino": sortino(excess), "calmar": ann / abs(mdd["max_drawdown"]) if mdd["max_drawdown"] < 0 else np.nan,
+        "pct_positive_months": float((monthly(returns) > 0).mean()),
+    }
+
+
+def signal_summary(diag: pd.DataFrame) -> dict:
+    """Mean IC, its t-stat, how often it was positive, and average next-month return by quintile."""
+    ic = diag["ic"].dropna()
+    q = diag[[c for c in diag.columns if c.startswith("q")]].mean()
+    return {"mean_ic": float(ic.mean()), "ic_t_stat": float(ic.mean() / (ic.std() / np.sqrt(len(ic)))),
+            "pct_months_ic_positive": float((ic > 0).mean()), "months": len(ic),
+            **{f"{k}_avg_next_month": float(v) for k, v in q.items()},
+            "top_minus_bottom": float(q.iloc[-1] - q.iloc[0])}
+
+
 def signal_diagnostics(market, signal_fn, start, end, n_groups: int = 5) -> pd.DataFrame:
     """Information coefficient and quintile returns of a signal, month by month.
 
@@ -192,13 +222,29 @@ def signal_diagnostics(market, signal_fn, start, end, n_groups: int = 5) -> pd.D
     return pd.DataFrame(rows).set_index("date")
 
 
-def write_table(df: pd.DataFrame, name: str, index: bool = False, floatfmt: str = "{:,.4f}") -> Path:
-    """Save a results table as .csv (for analysis) and .md (for the README). Never edited by hand."""
+def write_table(df: pd.DataFrame, name: str, index: bool = False, floatfmt: str = "{:,.4f}",
+                display: pd.DataFrame | None = None) -> Path:
+    """Save a results table as .csv (exact numbers, for analysis) and .md (for the README).
+
+    `display` is an optional formatted copy (e.g. "+1.2%") used for the .md file only.
+    Tables are always written by code, never edited by hand.
+    """
     TABLE_DIR.mkdir(parents=True, exist_ok=True)
     csv_path = TABLE_DIR / f"{name}.csv"
     df.to_csv(csv_path, index=index)
-    (TABLE_DIR / f"{name}.md").write_text(to_markdown(df, index=index, floatfmt=floatfmt))
+    md_df = display if display is not None else df
+    (TABLE_DIR / f"{name}.md").write_text(to_markdown(md_df, index=index, floatfmt=floatfmt))
     return csv_path
+
+
+def fmt_pct(x, signed: bool = True, digits: int = 1) -> str:
+    if x is None or pd.isna(x):
+        return "–"
+    return f"{x:+.{digits}%}" if signed else f"{x:.{digits}%}"
+
+
+def fmt_num(x, digits: int = 2) -> str:
+    return "–" if x is None or pd.isna(x) else f"{x:.{digits}f}"
 
 
 def to_markdown(df: pd.DataFrame, index: bool = False, floatfmt: str = "{:,.4f}") -> str:

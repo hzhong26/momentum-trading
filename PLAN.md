@@ -361,6 +361,14 @@ Run each strategy 500 times with random stock picks, then plot the distribution 
 ### Phase 3: Baseline results (2010–2021)
 - A (daily) and B (monthly) at base cost: all headline metrics, trade stats, core charts.
 - UMD correlation check.
+- **Built as `scripts/make_results.py`.** It runs every variant plus the equal-weight universe and SPY over the config's period, and writes:
+  - **tables:** `summary`, `summary_short`, `trades_summary`, `signal_quality`, `umd_check`
+  - **charts:** `growth`, `long_only`, `drawdowns`, `rolling_sharpe`, `a_net_exposure`, `quintiles`, `umd_vs_b`
+
+  All files get the suffix `_dev`. The same script makes the `_final` versions in Phase 6.
+- **Chart rules:**
+  - Titles describe what's shown, not conclusions, so the same code works for the final test.
+  - At most 3 lines per chart, because 4+ colours aren't distinguishable when lines cross (palette validator).
 
 ### Phase 4: Extra analyses (2010–2021)
 - Cost scenarios.
@@ -369,7 +377,16 @@ Run each strategy 500 times with random stock picks, then plot the distribution 
 - Daily vs. monthly checking (B daily-with-buffer, A monthly).
 - Survivorship strategy check: A and B on both lists (7.1, part 2).
 
-### Phase 5: Parameter tuning (later)
+### Phase 5: Parameter tuning, as a sensitivity check (later)
+**Purpose (revised 2026-12-04):** check whether *any* reasonable setting works, not hunt for the best one. The Phase 2 preview showed B's signal has no predictive power in 2010–2021 (IC ≈ 0), and a 4-year check period can't separate settings that differ by less than ~±0.5 Sharpe. Picking the best of 9 settings would mostly pick luck.
+
+**Decision rule, fixed before running the grid.** Switch away from the textbook settings (50/200, 12-1, 20%) only if a new setting:
+1. has positive net Sharpe in **both** 2010–2017 **and** 2018–2021,
+2. beats the textbook setting in **both** periods, and
+3. has neighbouring settings in the grid that also beat the textbook setting in both periods (not an isolated lucky spot).
+
+Otherwise keep the textbook settings for the final test. The heatmap is reported either way.
+
 - Small grid only:
 
 | Parameter | Values |
@@ -379,7 +396,7 @@ Run each strategy 500 times with random stock picks, then plot the distribution 
 | Tail size (B) | 10%, 20%, 30% |
 
 - Evaluate each setting on **2010–2017**, check on **2018–2021**.
-- Pick the setting that does well **and whose neighbours also do well**, not the single best Sharpe.
+- Apply the decision rule above. Never pick the single best Sharpe.
 - Show the full grid as a heatmap. That's also the parameter-sensitivity chart.
 - Log every tried setting in `research_log.md`, including failures. Then freeze.
 
@@ -422,7 +439,8 @@ Momentum Trading/
 ├── scripts/
 │   ├── get_data.py         downloads everything once into data/raw/
 │   ├── build_data.py       cleans data, runs the data checks, makes Phase 1 tables + charts
-│   └── run_backtest.py     reads a config, writes results/
+│   ├── run_backtest.py     runs one strategy, prints its numbers, saves to data/runs/
+│   └── make_results.py     official results tables + charts for the config's period (Phase 3 / 6)
 ├── tests/
 │   ├── test_config.py          settings load and bad settings are rejected
 │   ├── test_data.py            price cleaning (adjustment repair)

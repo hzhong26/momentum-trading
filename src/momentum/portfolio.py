@@ -142,6 +142,22 @@ class CrossSectionalMomentum(Strategy):
         return Orders(orders) if orders else None
 
 
+class EqualWeightUniverse(Strategy):
+    """Benchmark: every eligible stock in equal amounts, reset at each month-end; leavers sold."""
+
+    name = "EW_universe"
+
+    def __init__(self, gross: float = 1.0):
+        self.gross = gross
+
+    def decide(self, view: MarketView, weights: np.ndarray) -> Orders | None:
+        if view.is_month_end:
+            pick = np.flatnonzero(view.eligible)
+            return Orders({int(j): self.gross / len(pick) for j in pick}, replace_all=True) if len(pick) else None
+        orders = _exits_for_index_leavers(view, weights)
+        return Orders(orders) if orders else None
+
+
 def make_strategy(name: str, cfg: dict) -> Strategy:
     """Build a named strategy variant from the config."""
     a, b = cfg["strategy_a"], cfg["strategy_b"]
@@ -155,6 +171,7 @@ def make_strategy(name: str, cfg: dict) -> Strategy:
         "B_daily": lambda: CrossSectionalMomentum(**common_b, exit=b["entry_pct"], check="daily"),  # no buffer
         "B_daily_buffer": lambda: CrossSectionalMomentum(**common_b, exit=0.30, check="daily"),
         "B_long_only": lambda: CrossSectionalMomentum(**common_b, exit=b["exit_pct"], check=b["check_frequency"], long_only=True),
+        "EW": lambda: EqualWeightUniverse(gross=gross),
     }
     if name not in variants:
         raise ValueError(f"unknown strategy {name!r}; choose from {sorted(variants)}")
