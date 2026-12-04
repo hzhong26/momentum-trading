@@ -437,6 +437,11 @@ Otherwise keep the textbook settings for the final test. The heatmap is reported
 
 ### Phase 7: README + polish
 - Write the README (section 10), export charts, check that a fresh clone runs end to end.
+- **README is generated** by `scripts/make_readme.py` from the results tables, like the write-up, so no number in it is typed by hand.
+- **Fresh-clone check:**
+  - Copy exactly the committed files into an empty folder, install from scratch, and run the tests.
+  - Run every pipeline step on a copy of the raw downloads.
+  - Compare every output table, chart, `README.md` and `tuned.yaml` with the committed versions.
 
 ---
 
@@ -450,7 +455,8 @@ Momentum Trading/
 ├── requirements.txt
 ├── config/
 │   ├── baseline.yaml
-│   ├── tuned.yaml          (Phase 5)
+│   ├── tuned.yaml          (Phase 5) settings chosen by the pre-committed rule
+│   ├── final.yaml          (Phase 6) tuned.yaml with period: final
 │   ├── ticker_renames.csv  old ticker → current Yahoo ticker (hand-checked)
 │   ├── membership_overrides.csv  spells removed after review (wrong-company data)
 │   ├── sector_overrides.csv      sectors filled by hand where Yahoo has none
@@ -471,7 +477,12 @@ Momentum Trading/
 │   ├── get_data.py         downloads everything once into data/raw/
 │   ├── build_data.py       cleans data, runs the data checks, makes Phase 1 tables + charts
 │   ├── run_backtest.py     runs one strategy, prints its numbers, saves to data/runs/
-│   └── make_results.py     official results tables + charts for the config's period (Phase 3 / 6)
+│   ├── make_results.py     official results tables + charts for the config's period (Phase 3 / 6)
+│   ├── make_checks.py      costs, random picks, sectors, survivorship, daily vs monthly (Phase 4 / 6)
+│   ├── make_tuning.py      settings grid under the pre-committed rule; writes tuned.yaml (Phase 5)
+│   ├── make_comparison.py  development vs. final test, combined 2010–2026 (Phase 6)
+│   ├── make_report.py      the online write-up, built from the results tables
+│   └── make_readme.py      README.md, built from the results tables (Phase 7)
 ├── tests/
 │   ├── test_config.py          settings load and bad settings are rejected
 │   ├── test_data.py            price cleaning (adjustment repair)
