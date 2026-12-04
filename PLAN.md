@@ -48,6 +48,7 @@ Sub-questions:
 - Has a valid price on the signal date.
 - Rank **after** filtering, never before.
 - A stock that becomes eligible partway through a month, e.g. one just added to the index, joins at A's next monthly reset or at B's next check.
+- **One share class per company** (`config/share_classes.csv`): GOOGL, FOXA, NWSA and UAA are kept, and GOOG, FOX, NWS and UA are dropped whenever the main class is a member. Otherwise equal weighting would give these companies two positions.
 - **Leaving the index:** if a stock is dropped from the S&P 500, any position in it is closed at the next trading day's close.
 
 ### Timing (both strategies)
@@ -95,7 +96,11 @@ B bets that **the top 20% will do better than the bottom 20%**, not that they go
 - Equal size within each side: long side **+50%**, short side **−50%** → net 0, gross 100%. Sizes are reset at every monthly check.
 - If either side has fewer than 20 stocks, hold cash that month. With ~500 stocks this shouldn't happen.
 
-**Comparison version: checked daily, with a buffer**
+**Comparison versions: checked daily.** These test whether watching momentum every day beats the monthly standard after costs. There are two:
+- **Daily, no buffer:** buy on entering the top 20%, sell as soon as a stock leaves it. This keeps the size at about 50/50, but trades heavily around the cut-off line.
+- **Daily, with buffer**, as below.
+
+**Daily, with buffer**
 
 | Event | Action |
 |---|---|
@@ -105,7 +110,7 @@ B bets that **the top 20% will do better than the bottom 20%**, not that they go
 | Stock rises **out of the bottom 30%** | Buy back |
 
 - Standard size = 50% ÷ (number of stocks in 20% of the universe). Example: 50% ÷ 100 stocks = 0.5% each.
-- Sizes are reset to exactly +50% / −50% once a month. Between resets each side's total can drift a little away from 50%, and we report how much.
+- Sizes are reset to exactly +50% / −50% once a month. Between resets each side's total can drift away from 50%, and we report how much. Measured in Phase 2: average gross exposure is **1.18** (vs. 1.01 for monthly B), because the buffer holds more names than the 20% tails. Sharpe and t-stat don't depend on leverage, but cost drag should be read with this in mind.
 - Why the buffer: without it, a stock sitting at the 20% line gets bought one day (#99 of 500), sold the next (#102) and bought again the day after (#98). Each buy-then-sell costs money and gains nothing.
 
 ### Both strategies
@@ -176,10 +181,11 @@ Every change and how its date was set is saved in `results/tables/membership_cha
 
 In maths terms: let **F_t be everything known at the close of day t**. A strategy has no look-ahead if every decision made on day t can be computed from F_t alone, i.e. it is *F_t-measurable*. The code enforces this in three ways.
 
-**1. Information gate.**
+**1. Information gate** (`src/momentum/market.py`).
 - The backtest engine walks forward one day at a time.
-- On day t it hands the strategy `data.as_of(t)`, a view that contains **only rows dated t or earlier**.
-- Signal and strategy functions only ever receive this view. They never see the full dataset or any returns.
+- On day t it hands the strategy `MarketData.view(t)`, a `MarketView` holding **read-only copies** of the data up to day t: the last 300 days of prices, membership on day t, each stock's price-history count, and whether t is the last trading day of its month. Later data is not just hidden; it is not in the object at all.
+- Signal and strategy functions only ever receive this view plus today's portfolio weights. They never see the full dataset or any returns. Strategies keep no hidden state, so a decision is a pure function of (F_t, weights).
+- "Last trading day of the month" uses the exchange calendar, which is published in advance, so it is known on day t.
 
 **2. Timing lives in one place.**
 - Only the engine applies the delay. A decision made with data up to close t is traded at the close of t+1, so it first earns the move from close t+1 to close t+2.
@@ -204,6 +210,11 @@ In maths terms: let **F_t be everything known at the close of day t**. A strateg
 
 ### Other rules
 
+- **Accounting:** holdings in dollars plus cash. Short-sale proceeds go to cash, and all cash earns the T-bill rate. So the return above the risk-free rate is sum(w × (r − rf)) minus costs; for Strategy B that is simply the stock gains minus costs.
+- **No price, no trade:** an order for a stock with no price that day waits until a price is available.
+- **Trade profit (trade log):** the stock's price change from entry to exit (reversed for shorts), minus the round-trip trading cost.
+- **Gross returns** come from re-running the same strategy with zero costs. Cost drag = gross annual return − net annual return.
+- **Long-only momentum** is its own run: the top 20% at 100% long, comparable to SPY.
 - **Period guard:** config has `period: dev | final`. The code refuses to produce results after 2021-12-31 unless `final` is set, so the final test can't be run by accident.
 - **Reproducibility:** every run reads a YAML config. How often to check (`daily` / `monthly`) and the buffer size are config settings. Random runs use a fixed seed.
 
@@ -215,8 +226,8 @@ In maths terms: let **F_t be everything known at the close of day t**. A strateg
 
 | # | Metric | How | Why |
 |---|---|---|---|
-| 1 | **Net Sharpe ratio + t-stat** | Sharpe = mean / std of daily excess returns × √252. t-stat on monthly returns with Newey-West (3 lags). | Headline number. The t-stat says whether it could be luck (roughly: \|t\| > 2 means probably not). |
-| 2 | **Alpha and beta vs. SPY** | Regress strategy excess return on SPY excess return. Alpha annualised, with its t-stat. | Separates stock-picking from riding the market. Key for Strategy A. |
+| 1 | **Net Sharpe ratio + t-stat** | Sharpe = mean / std of daily excess returns × √252. t-stat on monthly excess returns: **the more conservative (closer to zero) of the plain and the Newey-West (3 lags) t-stat**. Newey-West raises a t-stat when months tend to alternate, which happened in 2010–2021 (SPY: plain 3.64, Newey-West 4.41). | Headline number. The t-stat says whether it could be luck (roughly: \|t\| > 2 means probably not). |
+| 2 | **Alpha and beta vs. SPY** | Regress daily strategy excess return on SPY excess return. Alpha annualised. Its t-stat is the more conservative of plain and Newey-West (5 lags). | Separates stock-picking from riding the market. Key for Strategy A. |
 | 3 | **Max drawdown** | Largest peak-to-trough fall in net value, with dates | Worst-case pain |
 | 4 | **Cost drag + turnover** | Cost drag = annual gross return − annual net return. Turnover = ½ Σ\|Δw\| per year. | Shows how much trading costs eat |
 | 5 | **Long-leg vs. short-leg returns** | Return contribution of each side | Is the money made buying winners, shorting losers, or both? |
@@ -245,18 +256,21 @@ Every run writes its tables to `results/tables/`, both as `.csv` (for analysis) 
 
 **1. Main summary: `summary_<period>`.** One row per strategy or benchmark. Values are after base costs unless marked gross.
 
-| Strategy | Net Sharpe | t-stat | Likely luck? | Alpha / yr | Alpha t-stat | Beta | Annual return | Volatility | Max drawdown | Cost drag / yr | Turnover / yr | Long side return | Short side return | Mean IC |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| A: MA crossover (daily) | | | | | | | | | | | | | | |
-| A: MA crossover (monthly) | | | | | | | | | | | | | | |
-| B: 12-1 momentum (monthly) | | | | | | | | | | | | | | |
-| B: 12-1 momentum (daily + buffer) | | | | | | | | | | | | | | |
+| Strategy | Net Sharpe | t-stat | Likely luck? | Alpha / yr | Alpha t-stat | Beta | Avg size | Annual return | Volatility | Max drawdown | Cost drag / yr | Turnover / yr | Long side return | Short side return | Mean IC |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| A: MA crossover (daily) | | | | | | | | | | | | | | | |
+| A: MA crossover (monthly) | | | | | | | | | | | | | | | |
+| B: 12-1 momentum (monthly) | | | | | | | | | | | | | | | |
+| B: 12-1 momentum (daily, no buffer) | | | | | | | | | | | | | | | |
+| B: 12-1 momentum (daily + buffer) | | | | | | | | | | | | | | | |
 | B: sector-aware | | | | | | | | | | | | | | |
 | Long-only momentum | | | | | | | | | | | | | | |
 | Equal-weight universe | | | | | | | | | | | | | | |
 | SPY | | | | | | | | | | | | | | |
 
 - **Likely luck?** is "Yes" if |t-stat| < 2, otherwise "No". It's a plain-English read of the t-stat.
+- **Avg size** = average gross exposure (1.0 = 100% of capital invested, long plus short). Strategies differ here: B daily-with-buffer averages ~1.18×.
+- **Size-adjusted figures:** annual return, volatility, max drawdown and costs are also reported rescaled to 1.0× size (return above the risk-free rate ÷ avg size). Use these, or Sharpe and t-stat (which don't depend on size), to compare strategies of different sizes.
 - Tuned versions of A and B are added as extra rows after Phase 5.
 - Columns that don't apply, such as IC for SPY, show "–".
 
@@ -274,7 +288,7 @@ Every run writes its tables to `results/tables/`, both as `.csv` (for analysis) 
 
 **5. Survivorship: `survivorship_dev`.** A and B on the historical list vs. today's list: net Sharpe, t-stat, annual return, and the difference. Shows how much survivorship bias would have flattered the results.
 
-**README version:** a short copy of table 1 with only these columns: Strategy, Net Sharpe, t-stat, Likely luck?, Alpha, Beta, Max drawdown, Cost drag. The full tables are linked.
+**README version:** a short copy of table 1 with only these columns: Strategy, Net Sharpe, t-stat, Likely luck?, Alpha, Beta, Avg size, Max drawdown, Cost drag. The full tables, including the size-adjusted figures, are linked.
 
 ---
 
@@ -306,7 +320,9 @@ Run each strategy 500 times with random stock picks, then plot the distribution 
 - Limitation to state: sectors are Yahoo's current labels, applied to the whole history. Some companies changed sector over time. For example, Google, Meta and Netflix were moved into Communication Services in 2018.
 
 ### 7.5 Daily vs. monthly checking
-- Compare B monthly with B daily-with-buffer: number of trades, cost drag and net Sharpe.
+- Compare three versions of B: **monthly**, **daily without buffer**, **daily with buffer**. Report trades per year, share of positions sold within 5 days, cost drag and net Sharpe, plus size-adjusted figures (the buffer version runs at ~1.18× size).
+  - Monthly vs. daily-no-buffer: what checking daily costs.
+  - Daily without vs. with buffer: how much the buffer saves.
 - Do the same for A (daily vs. monthly). It's just a config setting, so there's no extra work.
 - The question it answers: does checking more often help after costs, or does it just add trading?
 
@@ -389,13 +405,15 @@ Momentum Trading/
 │   ├── tuned.yaml          (Phase 5)
 │   ├── ticker_renames.csv  old ticker → current Yahoo ticker (hand-checked)
 │   ├── membership_overrides.csv  spells removed after review (wrong-company data)
-│   └── sector_overrides.csv      sectors filled by hand where Yahoo has none
+│   ├── sector_overrides.csv      sectors filled by hand where Yahoo has none
+│   └── share_classes.csv         one share class per company (GOOGL, FOXA, NWSA, UAA)
 ├── data/                   (git-ignored)
 │   ├── raw/
 │   └── processed/
 ├── src/momentum/
-│   ├── data.py             download, clean, cache, and the as_of(t) information gate
-│   ├── universe.py         historical membership + eligibility (who can be picked each day)
+│   ├── data.py             download, clean, cache
+│   ├── universe.py         historical membership, renames, data checks
+│   ├── market.py           the information gate: MarketView = F_t, eligibility, share classes
 │   ├── signals.py          moving averages, 12-1 momentum
 │   ├── portfolio.py        signals → target weights (A, B, sector-aware, random)
 │   ├── backtest.py         weights → daily returns, drift, costs
@@ -410,8 +428,11 @@ Momentum Trading/
 │   ├── test_data.py            price cleaning (adjustment repair)
 │   ├── test_data_integrity.py  checks on the real built data (membership, prices, risk-free, sectors)
 │   ├── test_universe.py        membership, renames, eligibility, post-list changes
-│   ├── test_no_lookahead.py    future-scramble + leak-detector tests
-│   └── test_backtest_math.py   hand-calculated + timing tests
+│   ├── conftest.py             small made-up markets for engine tests
+│   ├── test_no_lookahead.py    gate, future-scramble (5 strategies + real data), leak detector
+│   ├── test_backtest_math.py   hand-calculated, timing, halts, trade log
+│   ├── test_portfolio.py       strategy rules: picks, sizes, flips, buffer, exits, share classes
+│   └── test_metrics.py         Sharpe, drawdown, alpha/beta, t-stat, trade stats, IC
 ├── notebooks/
 │   └── explore.ipynb       optional, for exploring only
 ├── results/

@@ -31,6 +31,33 @@ Rules:
 
 **Phase 1 result: survivorship data check** (equal-weight, monthly, vs. RSP; `survivorship_data_check`). Over 2010–2026, an equal-weight portfolio of today's S&P 500 list beats the real equal-weight index by **+5.6%/yr**. Our historical-list universe beats it by **+1.0%/yr**, so the historical list removes about 80% of the bias. The leftover gap is +1.3%/yr in 2010–2021 and +0.5%/yr in 2022–2026.
 
+## Engine decisions (Phase 2)
+
+| Date | Decision | Evidence / why |
+|---|---|---|
+| 2026-12-04 | Information gate built as `MarketView` = F_t: read-only *copies* of data up to day t; strategies are stateless functions of (view, weights) | Later data isn't reachable from the object, so a decision can only use F_t |
+| 2026-12-04 | One share class per company: keep GOOGL, FOXA, NWSA, UAA | Equal weighting would otherwise double-count these companies. Kept the more-traded class; for Alphabet, the class in the index since 2006. |
+| 2026-12-04 | Last day of the data is a month-end only if the business-day calendar says so | Tests caught that it had been flagged as a month-end unconditionally |
+| 2026-12-04 | Scramble tests also check that trading happened before T and that the scramble changed results after T | Otherwise a strategy that does nothing, or a scramble that has no effect, would pass trivially |
+| 2026-12-04 | Engine check on real 2010–2021 data: B's returns correlate **0.92 daily / 0.89 monthly** with Ken French's momentum factor (UMD) | Independent confirmation that B's signal, ranking and accounting are right |
+| 2026-12-04 | Extreme exposures explained: B's gross fell to 0.66 and A reached −1.02 net, both in Mar–Apr 2020 | B: the market fell ~35% within a month and B re-balances only at month-end, so both sides shrank. A: hundreds of death-cross flips to short right as the market rebounded; the shorts then grew. Correct behaviour of the rules. |
+| 2026-12-04 | B daily-with-buffer averages **1.18 gross** (monthly B: 1.01) | Holding to the 30% exit band keeps more names than the 20% tails. Reported in the tables; affects cost drag comparisons, not Sharpe. |
+| 2026-12-04 | Added a third B version: **daily, no buffer** (sell as soon as a stock leaves the top 20%) | Trading only, 2010–2021: monthly 924 trades/yr and 0.65%/yr trading cost; daily no-buffer 4,083 and 2.63%/yr, with 61% of positions sold within 5 days; daily buffer 1,836 and 1.23%/yr. Shows directly what daily checking costs and what the buffer saves. |
+| 2026-12-04 | Added "avg size" and **size-adjusted** return, volatility, drawdown and costs to the metrics | Return above the risk-free rate ÷ average gross exposure, so strategies of different sizes compare fairly. Sharpe and t-stat need no adjustment. Trading cost per unit of size: 0.64% / 2.60% / 1.04% a year (monthly / daily / daily buffer). |
+
+| 2026-12-04 | **t-stats are the more conservative of plain and Newey-West** (both the return t-stat and the alpha t-stat) | In 2010–2021 monthly returns tended to alternate (SPY autocorrelation −0.12), so Newey-West *raised* t-stats (SPY 3.64 → 4.41). A correction shouldn't make a result look more convincing than the basic calculation. No "likely luck" verdict changes. |
+
+## Preview results (Phase 2 check, 2010–2021, base costs; official tables come in Phase 3)
+
+Looked at once, to confirm the engine produces sensible output:
+- **A (daily):** Sharpe 0.12, +1.2%/yr, beta 0.21.
+- **B (monthly):** Sharpe −0.18, −1.6%/yr, beta −0.02.
+- **Long-only momentum:** Sharpe 0.71, +13.8%/yr, alpha −2.1%.
+- **SPY:** Sharpe 0.88, +15.1%/yr.
+- All strategies are "likely luck". B's mean IC is about 0.
+- **B vs. Ken French's momentum factor** (same size, before costs): correlation 0.92 daily, same direction in 81% of months, but about 3.4%/yr lower (−1.0% vs +2.4%). Likely reasons: large caps only (half of UMD is small caps), more extreme 20% tails, and missing bankrupt stocks on the short side.
+- **No parameters were changed** because of these numbers.
+
 ## Plan changes
 
 | Date | Change | Why |
