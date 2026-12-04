@@ -110,8 +110,10 @@ B bets that **the top 20% will do better than the bottom 20%**, not that they go
 | Stock rises **out of the bottom 30%** | Buy back |
 
 - Standard size = 50% ÷ (number of stocks in 20% of the universe). Example: 50% ÷ 100 stocks = 0.5% each.
-- Sizes are reset to exactly +50% / −50% once a month. Between resets each side's total can drift away from 50%, and we report how much. Measured in Phase 2: average gross exposure is **1.18** (vs. 1.01 for monthly B), because the buffer holds more names than the 20% tails. Sharpe and t-stat don't depend on leverage, but cost drag should be read with this in mind.
+- Sizes are reset to exactly +50% / −50% once a month. Between resets each side's total can drift away from 50%, and we report how much. Measured: average gross exposure is **1.04** (vs. 1.01 for monthly B). Before the 2026-12-04 audit fix it was 1.18, because the reset sold in-band stocks that then had to be bought back at standard size. Sharpe and t-stat don't depend on size; the size-adjusted columns handle the rest.
 - Why the buffer: without it, a stock sitting at the 20% line gets bought one day (#99 of 500), sold the next (#102) and bought again the day after (#98). Each buy-then-sell costs money and gains nothing.
+- **At the monthly reset**, held stocks still inside the 30% band are kept (not sold), and each side is resized to exactly 50%. Fixed after the 2026-12-04 audit: the first version rebuilt the portfolio from the 20% tails only, which sold in-band stocks every month.
+- A stock that jumps straight from one tail to the other is sold one day and entered on the other side the next, because entries only go to stocks with no position.
 
 ### Both strategies
 - **No stop-losses or profit targets.** The signal is the only exit. Stops could be tested as an optional extra.
@@ -208,6 +210,13 @@ In maths terms: let **F_t be everything known at the close of day t**. A strateg
 
 **Evaluation is different.** Metrics such as Sharpe and alpha are calculated after the fact, so they may use the whole period. Only *decisions* go through the gate.
 
+### Known behaviours (documented after the 2026-12-04 audit)
+- **Whipsaw** = a position closed by a flip within 10 trading days of opening, including positions opened at a monthly reset. Its cost isn't computed separately.
+- **The 2010–2026 combined figures** join the development run and the final-test run. The final run starts from cash on 2022-01-03, so it pays once to build its portfolio. Against one continuous run the difference is about 0.002 Sharpe.
+- **Price gaps:** a held stock with no price is carried at 0% return until trading resumes. SNDK's Yahoo prices end 2026-11-19 although it is a member to 2026-11-30, so it is carried at its last price for the final 6 trading days (weight under 1%). A stock that truly stopped trading would stay in the book; with this data SNDK is the only case.
+- **Risk-free rate:** FRED's 3-month T-bill rate is quoted on a discount basis and divided by 252. This slightly understates the true yield; negligible.
+- **Praxair → Linde:** the membership list has a 4-trading-day gap (2018-10-31 to 2018-11-05), so a held LIN position is sold and re-bought. It is the only gap this short since 2009.
+
 ### Other rules
 
 - **Accounting:** holdings in dollars plus cash. Short-sale proceeds go to cash, and all cash earns the T-bill rate. So the return above the risk-free rate is sum(w × (r − rf)) minus costs; for Strategy B that is simply the stock gains minus costs.
@@ -256,7 +265,7 @@ Every run writes its tables to `results/tables/`, both as `.csv` (for analysis) 
 
 **1. Main summary: `summary_<period>`.** One row per strategy or benchmark. Values are after base costs unless marked gross.
 
-| Strategy | Net Sharpe | t-stat | Likely luck? | Alpha / yr | Alpha t-stat | Beta | Avg size | Annual return | Volatility | Max drawdown | Cost drag / yr | Turnover / yr | Long side return | Short side return | Mean IC |
+| Strategy | Net Sharpe | t-stat | Likely luck? | Alpha / yr | Alpha t-stat | Beta | Avg size | Annual return | Volatility | Max drawdown | Cost drag / yr | Turnover / yr | Long side return (before costs) | Short side return (before costs) | Mean IC |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | A: MA crossover (daily) | | | | | | | | | | | | | | | |
 | A: MA crossover (monthly) | | | | | | | | | | | | | | | |
@@ -269,7 +278,7 @@ Every run writes its tables to `results/tables/`, both as `.csv` (for analysis) 
 | SPY | | | | | | | | | | | | | | |
 
 - **Likely luck?** is "Yes" if |t-stat| < 2, otherwise "No". It's a plain-English read of the t-stat.
-- **Avg size** = average gross exposure (1.0 = 100% of capital invested, long plus short). Strategies differ here: B daily-with-buffer averages ~1.18×.
+- **Avg size** = average gross exposure (1.0 = 100% of capital invested, long plus short). Strategies differ a little here: B daily-with-buffer averages ~1.04×.
 - **Size-adjusted figures:** annual return, volatility, max drawdown and costs are also reported rescaled to 1.0× size (return above the risk-free rate ÷ avg size). Use these, or Sharpe and t-stat (which don't depend on size), to compare strategies of different sizes.
 - Tuned versions of A and B are added as extra rows after Phase 5.
 - Columns that don't apply, such as IC for SPY, show "–".
@@ -320,7 +329,7 @@ Run each strategy 500 times with random stock picks, then plot the distribution 
 - Limitation to state: sectors are Yahoo's current labels, applied to the whole history. Some companies changed sector over time. For example, Google, Meta and Netflix were moved into Communication Services in 2018.
 
 ### 7.5 Daily vs. monthly checking
-- Compare three versions of B: **monthly**, **daily without buffer**, **daily with buffer**. Report trades per year, share of positions sold within 5 days, cost drag and net Sharpe, plus size-adjusted figures (the buffer version runs at ~1.18× size).
+- Compare three versions of B: **monthly**, **daily without buffer**, **daily with buffer**. Report trades per year, share of positions sold within 5 days, cost drag and net Sharpe, plus size-adjusted figures (the buffer version runs at ~1.04× size).
   - Monthly vs. daily-no-buffer: what checking daily costs.
   - Daily without vs. with buffer: how much the buffer saves.
 - Do the same for A (daily vs. monthly). It's just a config setting, so there's no extra work.

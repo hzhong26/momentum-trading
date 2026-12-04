@@ -1,10 +1,10 @@
-| Strategy | Net Sharpe | t-stat | Likely luck? | Alpha / yr | Alpha t-stat | Beta | Avg size | Annual return | Volatility | Max drawdown | Cost drag / yr | Turnover / yr | Long side return | Short side return | Mean IC | Annual return (size-adj) | Max drawdown (size-adj) | Cost drag / yr (size-adj) |
+| Strategy | Net Sharpe | t-stat | Likely luck? | Alpha / yr | Alpha t-stat | Beta | Avg size | Annual return | Volatility | Max drawdown | Cost drag / yr | Turnover / yr | Long side return (before costs) | Short side return (before costs) | Mean IC | Annual return (size-adj) | Max drawdown (size-adj) | Cost drag / yr (size-adj) |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| A: MA crossover (daily) | 0.12 | 0.35 | Yes | -1.8% | -0.60 | 0.21 | 1.01x | +1.2% | 11.0% | -38.2% | 0.7% | 185% | +9.0% | -7.0% | -0.010 | +1.2% | -38.0% | 0.7% |
-| A: MA crossover (monthly) | 0.12 | 0.36 | Yes | -3.1% | -1.04 | 0.30 | 1.01x | +1.2% | 11.5% | -38.8% | 0.7% | 169% | +9.1% | -6.9% | -0.010 | +1.2% | -38.6% | 0.6% |
+| A: MA crossover (daily) | 0.12 | 0.35 | Yes | -1.8% | -0.60 | 0.21 | 1.01x | +1.2% | 11.0% | -38.2% | 0.7% | 185% | +9.0% | -7.0% | -0.008 | +1.2% | -38.0% | 0.7% |
+| A: MA crossover (monthly) | 0.12 | 0.36 | Yes | -3.1% | -1.04 | 0.30 | 1.01x | +1.2% | 11.5% | -38.8% | 0.7% | 169% | +9.1% | -6.9% | -0.008 | +1.2% | -38.6% | 0.6% |
 | B: 12-1 momentum (monthly) | -0.18 | -0.76 | Yes | -1.4% | -0.51 | -0.02 | 1.01x | -1.6% | 9.3% | -26.5% | 1.1% | 323% | +7.7% | -8.2% | -0.001 | -1.5% | -26.2% | 1.1% |
 | B: daily, no buffer | -0.34 | -1.36 | Yes | -2.7% | -0.99 | -0.03 | 1.01x | -3.2% | 9.6% | -36.2% | 3.1% | 1316% | +8.0% | -8.1% | -0.001 | -3.1% | -35.9% | 3.1% |
-| B: daily + buffer | -0.17 | -0.71 | Yes | -1.4% | -0.48 | -0.02 | 1.18x | -1.7% | 10.3% | -31.5% | 1.8% | 614% | +9.2% | -9.2% | -0.001 | -1.3% | -26.5% | 1.5% |
+| B: daily + buffer | -0.22 | -0.89 | Yes | -1.6% | -0.62 | -0.02 | 1.04x | -1.8% | 9.0% | -29.5% | 1.4% | 469% | +8.0% | -8.5% | -0.001 | -1.7% | -28.3% | 1.4% |
 | B: sector-aware | -0.16 | -0.70 | Yes | -0.9% | -0.46 | -0.01 | 1.01x | -0.8% | 6.9% | -20.6% | 1.2% | 331% | +8.0% | -8.0% | -0.001 | -0.8% | -20.4% | 1.2% |
 | Long-only momentum | 0.71 | 3.08 | No | -2.1% | -0.98 | 1.11 | 1.00x | +13.8% | 20.2% | -35.7% | 0.7% | 322% | +15.6% | +0.0% | -0.001 | +13.8% | -35.7% | 0.7% |
 | Equal-weight universe | 0.84 | 3.35 | No | -0.3% | -0.21 | 1.06 | 1.00x | +15.4% | 18.5% | -39.9% | 0.1% | 36% | +16.1% | +0.0% | – | +15.4% | -39.9% | 0.1% |

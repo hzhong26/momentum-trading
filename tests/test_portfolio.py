@@ -164,3 +164,21 @@ def test_random_a_flips_as_many_stocks_as_a_on_a_normal_day():
     w2 = np.array([0.25, -0.25, -0.25, -0.25])  # holds 1 up, A has 3 up -> flip 2 random shorts to long
     o = RandomTrend(seed=1).decide(v, w2)
     assert len(o.targets) == 2 and all(t == 0.25 for t in o.targets.values())
+
+
+def test_buffer_reset_keeps_stocks_still_inside_the_30_percent_band():
+    m = growth_market(np.linspace(-0.002, 0.002, 100))  # month-end
+    v = m.view(len(m.dates) - 1)
+    w = np.zeros(100)
+    w[75], w[22] = 0.005, -0.005    # rank 76 (inside top 30%) held long; rank 23 (inside bottom 30%) held short
+    w[60] = 0.005                   # rank 61: outside the band -> dropped
+    o = CrossSectionalMomentum(exit=0.3, check="daily").decide(v, w)
+    longs = sorted(j for j, x in o.targets.items() if x > 0)
+    shorts = sorted(j for j, x in o.targets.items() if x < 0)
+    assert longs == [75] + list(range(80, 100)) and 60 not in o.targets
+    assert shorts == list(range(0, 20)) + [22]
+    assert sum(x for x in o.targets.values() if x > 0) == pytest.approx(0.5)
+    assert sum(x for x in o.targets.values() if x < 0) == pytest.approx(-0.5)
+    # the monthly version (no buffer) still resets to exactly the 20% tails
+    o2 = CrossSectionalMomentum().decide(v, w)
+    assert sorted(j for j, x in o2.targets.items() if x > 0) == list(range(80, 100))

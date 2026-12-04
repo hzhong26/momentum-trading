@@ -81,7 +81,10 @@ class CrossSectionalMomentum(Strategy):
       Fewer than `min_per_side` stocks on a side -> hold cash.
     - check='daily' (comparison version): every day, sell a long that falls out of the top
       `exit` share (short: out of the bottom `exit` share), and buy new entrants to the top /
-      bottom `entry` share at the standard size gross/2 / (entry * N).
+      bottom `entry` share at the standard size gross/2 / (entry * N). At the monthly reset,
+      held stocks still inside the exit band are kept, and each side is resized to gross/2.
+      A stock that jumps straight from one tail to the other is sold one day and entered on
+      the other side the next (entries require no current position).
     - Any day: a stock that left the index is sold.
     Ties in momentum are broken by ticker order, so ranks are deterministic.
     """
@@ -141,10 +144,18 @@ class CrossSectionalMomentum(Strategy):
             n_tail = int(round(self.entry * n))
             if n_tail < self.min_per_side:
                 return Orders({}, replace_all=True)  # too few stocks: hold cash
-            long_w, short_w = self._sizes(n_tail)
-            targets = {int(j): long_w for j in np.flatnonzero(rank > n - n_tail)}
+            longs = rank > n - n_tail
+            shorts = (rank >= 1) & (rank <= n_tail)
+            if self.check == "daily" and self.exit > self.entry:
+                # Buffer version: a held stock is only sold once it leaves the exit band, so at the
+                # monthly reset keep held stocks still inside the band and resize each side to 50%.
+                n_band = int(round(self.exit * n))
+                longs |= (weights > 0) & (rank > n - n_band)
+                shorts |= (weights < 0) & (rank >= 1) & (rank <= n_band)
+            long_gross = self.gross if self.long_only else self.gross / 2
+            targets = {int(j): long_gross / longs.sum() for j in np.flatnonzero(longs)}
             if not self.long_only:
-                targets.update({int(j): short_w for j in np.flatnonzero((rank >= 1) & (rank <= n_tail))})
+                targets.update({int(j): -self.gross / 2 / shorts.sum() for j in np.flatnonzero(shorts)})
             return Orders(targets, replace_all=True)
 
         orders = _exits_for_index_leavers(view, weights)

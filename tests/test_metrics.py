@@ -108,3 +108,24 @@ def test_cautious_tstat_takes_the_one_closer_to_zero():
     y = pd.Series(np.repeat(rng.normal(0.2, 1, 50), 4))
     assert abs(metrics.cautious_tstat(y, 3)) == pytest.approx(min(abs(metrics.newey_west_tstat(y, 3)),
                                                                    abs(y.mean() / (y.std() / np.sqrt(len(y))))))
+
+
+def test_max_drawdown_counts_a_loss_on_the_first_day():
+    idx = pd.bdate_range("2020-01-01", periods=4)
+    dd = metrics.max_drawdown(pd.Series([-0.10, 0.05, 0.02, 0.10], index=idx))
+    assert dd["max_drawdown"] == pytest.approx(-0.10)
+    assert dd["dd_trough"] == idx[0]
+
+
+def test_signal_diagnostics_uses_no_return_from_outside_the_period():
+    g = np.linspace(-0.001, 0.001, 50)
+    prices = {f"S{k}": list(100 * np.exp(g[k] * np.arange(400))) for k in range(50)}
+    m = make_market(prices, min_history=260)
+    end = m.dates[-30]
+    diag = metrics.signal_diagnostics(m, lambda v: signals.momentum(v), m.dates[280], end)
+    months = m.dates.to_period("M")
+    me = np.flatnonzero(np.append(months[1:] != months[:-1], True))
+    for d in diag.index:  # each counted month's forward return ends inside the period
+        a = int(np.flatnonzero(m.dates == d)[0])
+        b = me[me > a][0]
+        assert m.dates[b + 1] <= end

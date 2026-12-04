@@ -122,6 +122,21 @@ Run **once** on 2026-12-04 at 13:45, with code at commit `2648e29` and `config/f
 
 Note: SPY's alpha t-stat in the full `summary` tables is meaningless (SPY regressed on itself: alpha 0, beta 1).
 
+## Audit (2026-12-04, after Phase 7)
+
+A full check of Phases 1–7: an independent code review plus my own re-derivations with separately written code (B's picks for all 144 months, A's 144 resets and 2,877 flip days, the accounting identity, costs, borrow, every headline metric, the IC, the tuning rule, the final-test settings, and every worded claim in the README). No look-ahead and no accounting errors were found. Strategies A and B, the random-pick tests, the settings grid and the Ken French check matched exactly.
+
+| ID | Finding | Fix and effect |
+|---|---|---|
+| EXP-021 | **Bug: B daily + buffer sold in-band stocks at every monthly reset.** The reset rebuilt the portfolio from the 20% tails, selling about 34 stocks a month that were still inside the 30% exit band. The plan says a stock is only sold once it leaves the band. | Reset now keeps held stocks inside the band and resizes each side to 50%. 2010–2021: turnover 614% → 468% a year, size 1.18× → 1.04×, trading cost per unit of size 1.05% → 0.90%, Sharpe −0.17 → −0.22. 2022–2026: Sharpe 0.21 → 0.19. Conclusions unchanged: checking daily adds no signal; the buffer saves more than first reported. |
+| EXP-021 | IC windows crossed the period edges: the 2010–2021 IC's last month used the 2022-01-03 price, and each period's first month was left out. | A month now counts only if its trade and the end of its forward return both fall inside the period. Mean IC for B: −0.001 (unchanged at 3 decimals) in 2010–2021; 0.026 → 0.021 in 2022–2026, quintiles still rising from weakest to strongest (+0.53% to +1.05%). A's final-test IC 0.005 → −0.001. |
+| EXP-021 | Max drawdown started from the end of day 1, so a first-day loss would be missed. | Starts from $1 before day 1. No reported figure changed. |
+| EXP-021 | The long-side / short-side return columns are stock P&L before costs, but sat in an "after costs" table. | Relabelled "(before costs)". |
+
+Documented, not changed (see PLAN.md "Known behaviours"): the 2010–2026 combined figures join two runs (about 0.002 Sharpe difference from one continuous run); daily B takes two days to move a stock straight from one tail to the other; the whipsaw definition; SNDK's Yahoo prices end 6 trading days before its membership does; the discount-basis T-bill rate; the 4-day Praxair → Linde gap.
+
+Per the plan's rule for bugs found after the final test, **every period was rerun** (2010–2021, the settings grid and 2022–2026) on 2026-12-04 with the fixed code. Only the rows above changed. Strategy A, Strategy B and the settings decision were not affected, and nothing else was changed after seeing the rerun.
+
 ## Plan changes
 
 | Date | Change | Why |
@@ -132,3 +147,4 @@ Note: SPY's alpha t-stat in the full `summary` tables is meaningless (SPY regres
 | 2026-12-04 | Phase 5 rule details fixed **before running the grid**: neighbour definitions (A uses the same setting checked monthly), tie-break (best weaker period), scope (main A and B only) | Committed separately before any tuning results exist, so the rule can't be fitted to them |
 | 2026-12-04 | Phase 7: README generated from the results tables (`make_readme.py`); write-up reframed around the 2010–2026 verdict with a final-test section | Same principle as every table: no number is typed by hand |
 | 2026-12-04 | Phase 7 fresh-clone check: exactly the committed files, installed from scratch, every pipeline step run on a copy of the raw downloads | 138 files, all tests pass (58 + 15 data tests skipped before the data exists, 73 after). 93 of 94 outputs plus README and tuned.yaml were byte-identical. The one difference, `sector_tilt_dev.png`, was a stale committed chart (made before the minus-sign label fix); after regenerating it, 0 differences. Not tested: re-downloading from Yahoo, whose data can be revised over time. The manifests record download dates. |
+| 2026-12-04 | Audit after Phase 7: buffer reset fixed, IC window and drawdown start fixed, side-return columns relabelled; all periods rerun | See the audit section above. The plan's rule: if a bug is found, fix it, rerun all periods and record it |

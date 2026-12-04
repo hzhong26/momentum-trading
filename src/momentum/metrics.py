@@ -83,13 +83,15 @@ def alpha_beta(excess: pd.Series, market_excess: pd.Series, lags: int = 5) -> di
 def max_drawdown(daily: pd.Series) -> dict:
     """Largest peak-to-trough fall in value, with its peak, trough and recovery dates."""
     value = (1 + daily.fillna(0)).cumprod()
-    peak = value.cummax()
+    peak = value.cummax().clip(lower=1.0)  # start from $1 before day 1, so a first-day loss counts
     dd = value / peak - 1
     trough = dd.idxmin()
-    peak_date = value.loc[:trough].idxmax()
+    before = value.loc[:trough]
+    peak_value = max(1.0, float(before.max()))
+    peak_date = before.idxmax() if before.max() >= 1.0 else value.index[0]  # index[0]: the start
     after = value.loc[trough:]
-    recovered = after[after >= value.loc[peak_date]]
-    return {"max_drawdown": float(dd.min()), "dd_peak": peak_date, "dd_trough": trough,
+    recovered = after[after >= peak_value]
+    return {"max_drawdown": float(min(dd.min(), 0.0)), "dd_peak": peak_date, "dd_trough": trough,
             "dd_recovery": recovered.index[0] if len(recovered) else pd.NaT}
 
 
@@ -144,6 +146,7 @@ def summarize(result, market_excess: pd.Series, gross_result=None, nw_lags: int 
         "trading_cost_per_year": float(d["trade_cost"].sum() / years),
         "borrow_cost_per_year": float(d["borrow_cost"].sum() / years),
         "cost_drag_per_year": cost_drag,
+        # stock P&L of each side per year, before trading costs, borrow and interest on cash
         "long_side_return": float(d["long_contrib"].mean() * DAYS),
         "short_side_return": float(d["short_contrib"].mean() * DAYS),
         "avg_net_exposure": float(d["net"].mean()),
@@ -203,12 +206,14 @@ def signal_diagnostics(market, signal_fn, start, end, n_groups: int = 5) -> pd.D
     dates = market.dates
     months = dates.to_period("M")
     month_ends = np.flatnonzero(np.append(months[1:] != months[:-1], True))
-    idx = [i for i in month_ends if pd.Timestamp(start) <= dates[i] <= pd.Timestamp(end)]
+    start, end = pd.Timestamp(start), pd.Timestamp(end)
     px = market.valuation_prices()
     rows = []
-    for a, b in zip(idx[:-1], idx[1:]):
-        if b + 1 >= len(dates):
-            break
+    # A month counts if its trade (close a+1) and the end of its forward return (close b+1)
+    # both fall inside [start, end], so no return from outside the period is used.
+    for a, b in zip(month_ends[:-1], month_ends[1:]):
+        if b + 1 >= len(dates) or dates[a + 1] < start or dates[b + 1] > end:
+            continue
         view = market.view(a)
         s = signal_fn(view)
         fwd = px[b + 1] / px[a + 1] - 1

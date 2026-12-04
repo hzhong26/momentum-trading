@@ -10,7 +10,7 @@ A backtest of two classic momentum strategies on the S&P 500 as it actually was 
 |---|---:|---:|---:|---:|---:|
 | A: MA crossover (daily) | 0.12 | −0.37 | 0.01 | −0.02 | +1.1% |
 | B: 12-1 momentum (monthly) | −0.18 | 0.17 | −0.07 | −0.39 | +0.4% |
-| B: daily + buffer | −0.17 | 0.21 | −0.05 | −0.31 | +0.4% |
+| B: daily + buffer | −0.22 | 0.19 | −0.09 | −0.50 | +0.2% |
 | Long-only momentum | 0.71 | 0.39 | 0.62 | 3.00 | +12.7% |
 | Equal-weight universe | 0.84 | 0.32 | 0.70 | 3.20 | +13.3% |
 | SPY (buy and hold) | 0.88 | 0.44 | 0.75 | 3.58 | +13.8% |
@@ -50,20 +50,20 @@ I also ran B checked daily (with and without a buffer), B ranked within each sec
 | A: MA crossover (monthly) | 0.12 | 0.36 | Yes | −3.1% | 0.30 | 1.01x | −38.8% | 0.7% |
 | B: 12-1 momentum (monthly) | −0.18 | −0.76 | Yes | −1.4% | −0.02 | 1.01x | −26.5% | 1.1% |
 | B: daily, no buffer | −0.34 | −1.36 | Yes | −2.7% | −0.03 | 1.01x | −36.2% | 3.1% |
-| B: daily + buffer | −0.17 | −0.71 | Yes | −1.4% | −0.02 | 1.18x | −31.5% | 1.8% |
+| B: daily + buffer | −0.22 | −0.89 | Yes | −1.6% | −0.02 | 1.04x | −29.5% | 1.4% |
 | B: sector-aware | −0.16 | −0.70 | Yes | −0.9% | −0.01 | 1.01x | −20.6% | 1.2% |
 | Long-only momentum | 0.71 | 3.08 | No | −2.1% | 1.11 | 1.00x | −35.7% | 0.7% |
 | Equal-weight universe | 0.84 | 3.35 | No | −0.3% | 1.06 | 1.00x | −39.9% | 0.1% |
 | SPY (buy and hold) | 0.88 | 3.64 | No | 0.0% | 1.00 | 1.00x | −33.7% | – |
 
-**The signals didn't predict returns.** Sorting stocks into five groups by signal strength, next-month returns were flat across the groups in 2010–2021 (mean IC −0.001 for B). In 2022–2026, B's groups rose from weakest to strongest (IC 0.026), but not by enough to be reliable.
+**The signals didn't predict returns.** Sorting stocks into five groups by signal strength, next-month returns were flat across the groups in 2010–2021 (mean IC −0.001 for B). In 2022–2026, B's groups rose from weakest to strongest (IC 0.021), but not by enough to be reliable.
 
 | Signal | Q1 weakest | Q2 | Q3 | Q4 | Q5 strongest | Mean IC |
 |---|---:|---:|---:|---:|---:|---:|
-| B, 2010–2021 | +1.39% | +1.39% | +1.44% | +1.30% | +1.32% | −0.001 |
-| B, 2022–2026 | +0.56% | +0.80% | +0.89% | +0.94% | +1.17% | 0.026 |
-| A, 2010–2021 | +1.45% | +1.38% | +1.36% | +1.26% | +1.37% | −0.010 |
-| A, 2022–2026 | +0.83% | +0.87% | +0.87% | +0.89% | +0.90% | 0.005 |
+| B, 2010–2021 | +1.31% | +1.31% | +1.38% | +1.23% | +1.23% | −0.001 |
+| B, 2022–2026 | +0.53% | +0.74% | +0.80% | +0.82% | +1.05% | 0.021 |
+| A, 2010–2021 | +1.36% | +1.30% | +1.29% | +1.19% | +1.31% | −0.008 |
+| A, 2022–2026 | +0.80% | +0.82% | +0.78% | +0.79% | +0.75% | −0.001 |
 
 **A's gain was market timing, not stock picking.** I ran 500 versions of A with the same number of longs and shorts every day but random stocks. 94% of them did at least as well as the real A before costs (Sharpe 0.18 vs. a random average of 0.22). B sat in the middle of its own random versions (62% at least as good).
 
@@ -87,7 +87,7 @@ I also ran B checked daily (with and without a buffer), B ranked within each sec
 | A: MA crossover (monthly) | −0.29 | −0.66 | Yes | −2.1% | −0.02 | +1.4% | −11.3% |
 | B: 12-1 momentum (monthly) | 0.17 | 0.41 | Yes | +1.8% | 0.00 | +5.3% | −15.2% |
 | B: daily, no buffer | 0.13 | 0.30 | Yes | +1.5% | −0.01 | +4.9% | −15.5% |
-| B: daily + buffer | 0.21 | 0.51 | Yes | +2.5% | −0.01 | +5.9% | −16.3% |
+| B: daily + buffer | 0.19 | 0.46 | Yes | +1.9% | −0.01 | +5.5% | −13.6% |
 | B: sector-aware | 0.07 | 0.15 | Yes | +0.6% | −0.01 | +4.3% | −12.2% |
 | Long-only momentum | 0.39 | 0.90 | Yes | +0.2% | 0.97 | +10.1% | −22.3% |
 | Equal-weight universe | 0.32 | 0.73 | Yes | −1.2% | 0.85 | +8.3% | −21.4% |
