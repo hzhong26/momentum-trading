@@ -77,6 +77,30 @@ Looked at once, to confirm the engine produces sensible output:
 | EXP-005 | 2026-12-04 | Survivorship: same strategies on today's list (`survivorship_dev`) | Today's list inflates **long-only** by +7.1%/yr (Sharpe 0.71 → 0.99), **A** by +1.6%/yr (0.12 → 0.26) and **B** by only +0.6%/yr (−0.18 → −0.13). Long-short B is barely affected because the bias hits both sides. Our historical list removes about 80% of the bias, so what's left probably moves B by only ~0.1–0.2%/yr. Survivorship is unlikely to explain much of the 3.4%/yr gap to Ken French's UMD. |
 | EXP-006 | 2026-12-04 | Daily vs. monthly checking (`frequency_dev`) | B's Sharpe before costs is about the same whichever way it's checked: monthly −0.05, daily −0.01, daily + buffer 0.01. Checking daily adds no signal, only cost. Trading cost per unit of size: 0.64% / 2.61% / 1.05% a year. A daily and A monthly both have net Sharpe 0.12. |
 
+## Phase 5: sensitivity grid (2010–2021, base costs)
+
+Rule fixed and committed before running (`e822f52`). Score = net Sharpe on 2010–2017 / 2018–2021.
+
+| ID | Date | Setting | Sharpe 2010–2017 | Sharpe 2018–2021 | Rules 1 / 2 / 3 | Decision |
+|---|---|---|---|---|---|---|
+| EXP-007 | 2026-12-04 | A: 20/100-day averages | 0.08 | -0.29 | no / no / no | fails |
+| EXP-008 | 2026-12-04 | A: 50/200-day averages | 0.34 | -0.19 | textbook | kept (baseline) |
+| EXP-009 | 2026-12-04 | A: 100/250-day averages | 0.45 | -0.00 | no / yes / yes | fails |
+| EXP-010 | 2026-12-04 | B: 6-month momentum, top/bottom 10% | -0.01 | -0.26 | no / yes / no | fails |
+| EXP-011 | 2026-12-04 | B: 6-month momentum, top/bottom 20% | -0.30 | -0.13 | no / no / no | fails |
+| EXP-012 | 2026-12-04 | B: 6-month momentum, top/bottom 30% | -0.33 | -0.12 | no / no / no | fails |
+| EXP-013 | 2026-12-04 | B: 9-month momentum, top/bottom 10% | -0.06 | -0.13 | no / yes / no | fails |
+| EXP-014 | 2026-12-04 | B: 9-month momentum, top/bottom 20% | -0.12 | -0.09 | no / no / no | fails |
+| EXP-015 | 2026-12-04 | B: 9-month momentum, top/bottom 30% | -0.13 | -0.02 | no / no / no | fails |
+| EXP-016 | 2026-12-04 | B: 12-month momentum, top/bottom 10% | -0.03 | -0.28 | no / yes / no | fails |
+| EXP-017 | 2026-12-04 | B: 12-month momentum, top/bottom 20% | -0.09 | -0.29 | textbook | kept (baseline) |
+| EXP-018 | 2026-12-04 | B: 12-month momentum, top/bottom 30% | -0.16 | -0.33 | no / no / no | fails |
+
+**Decision: no setting passed, so both strategies keep their textbook settings** (`config/tuned.yaml` = baseline settings).
+- **B:** all 9 settings were negative in both periods. The 30% cut-off (UMD's choice) was no better, so tail size doesn't explain the gap to Ken French's factor.
+- **A:** the near-miss was **100/250**: Sharpe 0.45 in 2010–2017 and −0.004 in 2018–2021, return +0.25%/yr, t −0.09. It fails rule 1 by a hair; the rule is applied as written. Its monthly-checked version was 0.43 / 0.08.
+- **Multiple testing:** 12 settings were tried. Even a passing setting would have needed the final test to confirm it.
+
 ## Plan changes
 
 | Date | Change | Why |

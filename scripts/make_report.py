@@ -109,6 +109,7 @@ def main() -> None:
     sc = pd.read_csv(TABLES / f"sector_compare_{period}.csv").set_index("strategy")
     sv = pd.read_csv(TABLES / f"survivorship_{period}.csv").set_index("strategy")
     fq = pd.read_csv(TABLES / f"frequency_{period}.csv").set_index("strategy")
+    tg = pd.read_csv(TABLES / "tuning_grid_dev.csv")
     y0, y1 = f["period_start"][:4], f["period_end"][:4]
 
     A, AM, B, BD, BB, LO, EW, SPY = ("A: MA crossover (daily)", "A: MA crossover (monthly)", "B: 12-1 momentum (monthly)",
@@ -140,6 +141,12 @@ def main() -> None:
                 pct(r.pct_held_5_days_or_less, False, 0), pct(r.trading_cost_per_year_size_adj, False, 2)]
                for k, r in fq.iterrows()]
     runs = int(rb.loc[A].runs)
+    tgA, tgB = tg[tg["strategy"] == "A"], tg[tg["strategy"] == "B"]
+    near = tgA[tgA["setting"].str.startswith("100/250")].iloc[0]
+    a_rows = [[r.setting.replace("-day averages", "") + (" (textbook)" if r.textbook else ""), num(r.sharpe_1), num(r.sharpe_2),
+               num(r.sharpe_full), num(r.t_full)] for r in tgA.itertuples()]
+    b_all_negative = bool((tgB[["sharpe_1", "sharpe_2"]] < 0).all().all())
+    max_t = tg[["t_1", "t_2", "t_full"]].abs().max().max()
     removed = (today.gap_vs_rsp_per_year - hist.gap_vs_rsp_per_year) / today.gap_vs_rsp_per_year
     q_rows = [[name] + [pct(row[f"q{i}_avg_next_month"], digits=2) for i in range(1, 6)] + [num(row.mean_ic, 3)]
               for name, row in (("A: 50/200 trend strength", sA), ("B: 12-1 momentum", sB))]
@@ -149,7 +156,7 @@ def main() -> None:
 <main class="wrap">
 <h1>Does momentum still work in S&amp;P 500 stocks?</h1>
 <p class="meta">{date.today():%B %-d, %Y}. Results for {y0}–{y1}.</p>
-<nav class="toc"><a href="#strategies">Strategies</a><a href="#data">Data</a><a href="#backtest">Backtest</a><a href="#results">Results</a><a href="#why">Why it failed</a><a href="#checks">More checks</a><a href="#check">Checking the engine</a><a href="#limits">Limitations</a><a href="#next">Next</a><a href="#run">Reproduce</a></nav>
+<nav class="toc"><a href="#strategies">Strategies</a><a href="#data">Data</a><a href="#backtest">Backtest</a><a href="#results">Results</a><a href="#why">Why it failed</a><a href="#checks">More checks</a><a href="#settings">Settings</a><a href="#check">Checking the engine</a><a href="#limits">Limitations</a><a href="#next">Next</a><a href="#run">Reproduce</a></nav>
 <hr>
 
 <p>Momentum is one of the oldest ideas in investing: stocks that have gone up tend to keep going up for a while. I wanted to know if that still makes money in large US stocks after realistic trading costs, so I built a backtest from scratch and tested two classic versions on S&amp;P 500 stocks from {y0} to {y1}.</p>
@@ -160,7 +167,7 @@ def main() -> None:
 <h2 id="strategies">The two strategies</h2>
 <p><b>Strategy A (trend following).</b> Every day, for each stock, compare its 50-day and 200-day average price. If the 50-day is above, bet the stock goes up (long). If it's below, bet it goes down (short). Every stock gets an equal-size bet, so the portfolio leans long when most stocks are trending up. With 500 stocks, 400 trending up and 100 down, that is 80% long and 20% short: 60% net long. Sizes reset to equal at the start of each month. In between, only stocks whose averages cross get traded.</p>
 <p><b>Strategy B (cross-sectional momentum).</b> At the end of each month, rank every stock by its return over the past 12 months, skipping the most recent month. Buy the top 20% and short the bottom 20%, with equal money on each side. B doesn't care whether the market goes up or down, only whether last year's winners beat last year's losers.</p>
-<p>I also ran a few variations: A checked monthly instead of daily, B checked daily (once selling as soon as a stock leaves the top 20%, once only when it falls out of the top 30%), and a long-only version that just buys the top 20%. All of them use the textbook settings. I haven't tuned anything.</p>
+<p>I also ran a few variations: A checked monthly instead of daily, B checked daily (once selling as soon as a stock leaves the top 20%, once only when it falls out of the top 30%), and a long-only version that just buys the top 20%. All of them use the textbook settings. Later I tried {len(tg) - 2} alternative settings, and none passed a rule I fixed in advance (see below).</p>
 
 <h2 id="data">Data</h2>
 <p>The universe is the S&amp;P 500 as it actually was on each day, not today's list. Using today's list is a common mistake: today's members are the companies that survived and grew, so a backtest that starts in 2010 with today's list already knows who the winners are. Membership history comes from the <a href="https://github.com/fja05680/sp500">fja05680/sp500</a> dataset, prices from Yahoo Finance, and the risk-free rate from 3-month Treasury bills (FRED).</p>
@@ -213,10 +220,17 @@ def main() -> None:
 <p>Before costs, B's Sharpe is about the same whichever way it's checked: {num(fq.loc[B].sharpe_before_costs)} monthly, {num(fq.loc[BD].sharpe_before_costs)} daily and {num(fq.loc[BB].sharpe_before_costs)} daily with the 30% buffer. So checking daily adds no information, only trading. Selling as soon as a stock leaves the top 20% meant {fq.loc[BD].trades_per_year:,.0f} trades a year, with {pct(fq.loc[BD].pct_held_5_days_or_less, False, 0)} of positions held five days or less, and {pct(fq.loc[BD].trading_cost_per_year_size_adj, False)} a year in trading costs per unit of size. The buffer cut that to {pct(fq.loc[BB].trading_cost_per_year_size_adj, False)}, against {pct(fq.loc[B].trading_cost_per_year_size_adj, False)} for checking monthly. A has the same Sharpe whether checked daily or monthly ({num(fq.loc[A].net_sharpe)} and {num(fq.loc[AM].net_sharpe)}).</p>
 {table(["Strategy", "Sharpe before costs", "Sharpe after costs", "Trades / yr", "Held ≤ 5 days", "Trading cost / yr"], fq_rows)}
 
+<h2 id="settings">Did I just pick bad settings?</h2>
+<p>A fair objection: maybe 50/200-day averages and 12-month momentum are just bad settings. So I tried {len(tg) - 2} alternatives: 20/100 and 100/250-day averages for A, and 6, 9 and 12-month lookbacks with top and bottom 10%, 20% and 30% for B. Before running them I wrote down and committed a rule: a new setting only replaces the textbook one if it makes money in both 2010–2017 and 2018–2021, beats the textbook setting in both periods, and a neighboring setting does too. The commit predates the results.</p>
+{figure("tuning_b_dev", "Strategy B's Sharpe ratio after costs for every combination of lookback and cut-off, in each period. The textbook setting is outlined.", "Heatmaps of Strategy B's Sharpe ratio across nine settings in two periods")}
+<p>{"All nine versions of B lost money in both periods. " if b_all_negative else ""}The 30% cut-off, which the academic momentum factor uses, was no better, so the size of the tails doesn't explain B's gap to that factor either.</p>
+{table(["Strategy A averages", "Sharpe 2010–2017", "Sharpe 2018–2021", "Sharpe 2010–2021", "t-stat 2010–2021"], a_rows)}
+<p>For A, 100/250-day averages came closest: better than the textbook setting in both periods, but a Sharpe of {num(near.sharpe_2, 3)} in 2018–2021 misses the "makes money in both periods" rule by a hair, so A stays at 50/200. No setting of either strategy reaches a t-stat of 2 in any period (the highest is {num(max_t)}), and the gaps between settings are smaller than the noise in a Sharpe ratio over spans this short. The final test uses the textbook settings.</p>
+
 <h2 id="check">Checking the engine against the academic version</h2>
 <p>A weak result is only interesting if the code is right, so I compared B with the <a href="https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html">Ken French momentum factor</a> (UMD), the standard academic version built from all US stocks. At the same size and before costs, the two move together: correlation {umd["Correlation, daily"]} daily and {umd["Correlation, monthly"]} monthly, same direction in {umd["Months moving in the same direction"]} of months.</p>
 {figure(f"umd_vs_b_{period}", "Growth of $1 before costs. B is scaled to 100% long and 100% short, like UMD.", "Strategy B vs the Ken French momentum factor")}
-<p>B still earned less: {um["B average return / yr (before costs, UMD's size)"]} a year against UMD's {um["UMD average return / yr (before costs)"]}. UMD itself earned little in these years, so momentum was weak even across all US stocks. My best explanations for the rest of the gap: UMD covers all US stocks and half of it comes from small companies, where momentum is known to be stronger; B picks more extreme stocks (top and bottom 20% vs. 30%); and the bankrupt companies missing from my data are probably ones B would have shorted. The survivorship test above suggests the missing companies explain little of it. The 30% tails get tested with the other settings next.</p>
+<p>B still earned less: {um["B average return / yr (before costs, UMD's size)"]} a year against UMD's {um["UMD average return / yr (before costs)"]}. UMD itself earned little in these years, so momentum was weak even across all US stocks. My best explanations for the rest of the gap: UMD covers all US stocks and half of it comes from small companies, where momentum is known to be stronger; B picks more extreme stocks (top and bottom 20% vs. 30%); and the bankrupt companies missing from my data are probably ones B would have shorted. The survivorship test above suggests the missing companies explain little of it. And the settings grid above shows that 30% tails don't help.</p>
 
 <h2 id="limits">Limitations</h2>
 <ul>
@@ -228,7 +242,7 @@ def main() -> None:
 </ul>
 
 <h2 id="next">Next</h2>
-<p>Next is a small grid of settings as a sensitivity check: 6, 9 and 12-month momentum, 10, 20 and 30% tails, and three moving-average pairs, tried on 2010–2017 and checked on 2018–2021. The rule for changing settings is written down before running it: a new setting has to make money in both periods, beat the textbook setting in both, and have neighboring settings that do too. Otherwise the textbook settings stay. Last comes one run on the untouched 2022–2026 data.</p>
+<p>Next is one run on the untouched 2022–2026 data, using the textbook settings for every strategy. It runs once, and the results get reported whatever they are.</p>
 
 <h2 id="run">Reproduce</h2>
 <pre><code>python3 -m venv .venv &amp;&amp; source .venv/bin/activate
@@ -237,6 +251,7 @@ python scripts/get_data.py       # downloads once (about 15 minutes)
 python scripts/build_data.py     # cleans the data, runs the data checks
 python scripts/make_results.py   # tables and charts for 2010–2021
 python scripts/make_checks.py    # the extra checks (about 4 minutes)
+python scripts/make_tuning.py    # the settings grid (about 20 seconds)
 pytest                           # {len(list((PROJECT_ROOT / "tests").glob("test_*.py")))} test files, including the look-ahead tests</code></pre>
 </main>
 <footer><div class="wrap">Every number on this page is generated from the project's results files. Data: Yahoo Finance, fja05680/sp500, Ken French Data Library, FRED.</div></footer>

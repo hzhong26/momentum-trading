@@ -409,6 +409,11 @@ Otherwise keep the textbook settings for the final test. The heatmap is reported
 - **Count:** 12 settings (3 for A, 9 for B), each logged in `research_log.md`, including failures.
 - **Output:** `config/tuned.yaml`, holding the settings the final test uses. If nothing passes, it's the textbook settings with a note.
 
+**Outcome (run 2026-12-04, `scripts/make_tuning.py`): no setting passed, so the textbook settings stay.**
+- All 9 B settings lost money in both periods.
+- A's 100/250 came closest: 0.45 / −0.004, failing rule 1 by a hair.
+- Outputs: tables `tuning_grid_dev` and `tuning_a_dev`; chart `tuning_b_dev` (both periods side by side).
+
 - Small grid only:
 
 | Parameter | Values |

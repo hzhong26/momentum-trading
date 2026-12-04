@@ -214,13 +214,18 @@ def histogram(values, real: float, name: str, title: str, subtitle: str | None =
     return _save(fig, name)
 
 
-def heatmap(df: pd.DataFrame, name: str, title: str, subtitle: str | None = None, fmt: str = "{:+.0%}") -> Path:
-    """Rows x columns of signed values on the diverging scale, each cell labelled."""
+def heatmap(df: pd.DataFrame, name: str, title: str, subtitle: str | None = None, fmt: str = "{:+.0%}",
+            highlight: tuple[int, int] | None = None, lim: float | None = None, width: float = 9) -> Path:
+    """Rows x columns of signed values on the diverging scale, each cell labelled.
+
+    highlight: (row, col) of one cell to outline, e.g. the textbook setting.
+    lim: colour-scale limit (default: the largest absolute value), so several heatmaps can share one scale.
+    """
     from matplotlib.colors import LinearSegmentedColormap
 
     cmap = LinearSegmentedColormap.from_list("div", [NEG, MID, POS])
-    lim = float(np.nanmax(np.abs(df.to_numpy()))) or 1.0
-    fig, ax = plt.subplots(figsize=(9, 0.38 * len(df) + 1.6), dpi=DPI)
+    lim = lim or float(np.nanmax(np.abs(df.to_numpy()))) or 1.0
+    fig, ax = plt.subplots(figsize=(width, 0.38 * len(df) + 1.6), dpi=DPI)
     fig.patch.set_facecolor(SURFACE)
     ax.imshow(df.to_numpy(), cmap=cmap, vmin=-lim, vmax=lim, aspect="auto")
     ax.set_xticks(range(df.shape[1]), [str(c) for c in df.columns])
@@ -234,9 +239,14 @@ def heatmap(df: pd.DataFrame, name: str, title: str, subtitle: str | None = None
     ax.tick_params(which="minor", length=0)
     for (r, c), v in np.ndenumerate(df.to_numpy()):
         if not np.isnan(v):
-            label = fmt.format(0.0 if abs(v) < 0.005 else v).replace("+0%", "0%")
+            label = fmt.format(0.0 if abs(v) < 0.005 else v).replace("+0%", "0%").replace("-", "−")
             ax.text(c, r, label, ha="center", va="center", fontsize=7.5,
                     color="#ffffff" if abs(v) > 0.6 * lim else INK)
+    if highlight is not None:
+        from matplotlib.patches import Rectangle
+
+        r, c = highlight
+        ax.add_patch(Rectangle((c - 0.5, r - 0.5), 1, 1, fill=False, edgecolor=INK, linewidth=2.2, zorder=4))
     _titles(ax, title, subtitle)
     return _save(fig, name)
 
@@ -259,4 +269,40 @@ def hbar(values: pd.Series, name: str, title: str, subtitle: str | None = None, 
     digits = 1 if span < 0.03 else 0
     ax.xaxis.set_major_formatter(mticker.FuncFormatter(lambda x, _: f"{x:+.{digits}%}" if abs(x) > 1e-12 else "0%"))
     _titles(ax, title, subtitle)
+    return _save(fig, name)
+
+
+def heatmap_pair(left: pd.DataFrame, right: pd.DataFrame, left_title: str, right_title: str, name: str,
+                 title: str, subtitle: str | None = None, fmt: str = "{:+.2f}",
+                 highlight: tuple[int, int] | None = None) -> Path:
+    """Two heatmaps side by side on one diverging scale (same rows and columns), labelled cells."""
+    from matplotlib.colors import LinearSegmentedColormap
+    from matplotlib.patches import Rectangle
+
+    cmap = LinearSegmentedColormap.from_list("div", [NEG, MID, POS])
+    lim = float(np.nanmax(np.abs(np.concatenate([left.to_numpy().ravel(), right.to_numpy().ravel()])))) or 1.0
+    fig, axes = plt.subplots(1, 2, figsize=(9.5, 0.5 * len(left) + 2.0), dpi=DPI, sharey=True)
+    fig.patch.set_facecolor(SURFACE)
+    for k, (ax, df, sub) in enumerate(zip(axes, (left, right), (left_title, right_title))):
+        ax.imshow(df.to_numpy(), cmap=cmap, vmin=-lim, vmax=lim, aspect="auto")
+        ax.set_xticks(range(df.shape[1]), [str(c) for c in df.columns])
+        ax.set_yticks(range(df.shape[0]), list(df.index))
+        ax.tick_params(colors=INK_2, labelsize=9, length=0)
+        for side in ax.spines.values():
+            side.set_visible(False)
+        ax.set_xticks(np.arange(-0.5, df.shape[1]), minor=True)
+        ax.set_yticks(np.arange(-0.5, df.shape[0]), minor=True)
+        ax.grid(which="minor", color=SURFACE, linewidth=2)
+        ax.tick_params(which="minor", length=0)
+        for (r, c), v in np.ndenumerate(df.to_numpy()):
+            ax.text(c, r, fmt.format(v).replace("-", "−"), ha="center", va="center", fontsize=9,
+                    color="#ffffff" if abs(v) > 0.6 * lim else INK)
+        if highlight is not None:
+            ax.add_patch(Rectangle((highlight[1] - 0.5, highlight[0] - 0.5), 1, 1, fill=False, edgecolor=INK,
+                                   linewidth=2.6, zorder=5))
+        ax.set_title(sub, loc="left", fontsize=10, color=INK_2, pad=6)
+    fig.tight_layout(rect=(0, 0, 1, 0.84))
+    fig.text(0.01, 0.97, title, ha="left", va="top", fontsize=12, fontweight="bold", color=INK)
+    if subtitle:
+        fig.text(0.01, 0.905, subtitle, ha="left", va="top", fontsize=9, color=INK_2)
     return _save(fig, name)
