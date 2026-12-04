@@ -83,3 +83,5 @@ Looked at once, to confirm the engine produces sensible output:
 |---|---|---|
 | 2026-12-03 | PLAN.md agreed | Replaces the ideas in `Pre-Brainstorm/` |
 | 2026-12-03 | Data section updated with Phase 1 findings (list end date, renames, overrides, adjustment repair) | See data decisions above |
+| 2026-12-04 | Phase 5 reframed as a sensitivity check with a fixed decision rule | The preview showed IC ≈ 0, and 4-year windows can't separate settings, so picking the best of 12 would mostly pick luck |
+| 2026-12-04 | Phase 5 rule details fixed **before running the grid**: neighbour definitions (A uses the same setting checked monthly), tie-break (best weaker period), scope (main A and B only) | Committed separately before any tuning results exist, so the rule can't be fitted to them |

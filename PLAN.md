@@ -400,6 +400,15 @@ Run each strategy 500 times with random stock picks, then plot the distribution 
 
 Otherwise keep the textbook settings for the final test. The heatmap is reported either way.
 
+**Exact definitions (fixed 2026-12-04, before running the grid):**
+- **Score:** net Sharpe ratio after base costs, computed separately on 2010–2017 and 2018–2021 from one continuous 2010–2021 run per setting.
+- **Neighbours, B:** settings one step away in one direction on the lookback × cut-off grid. Rule 3 passes if **at least one neighbour other than the textbook setting** also passes rules 1 and 2.
+- **Neighbours, A:** the grid is one row of three with the textbook in the middle, so the only grid neighbour of 20/100 or 100/250 is the textbook itself. For A, rule 3 instead requires **the same setting checked monthly** to pass rules 1 and 2 too (the result must hold whichever way A is traded).
+- **Tie-break:** if several settings pass, take the one whose weaker period has the higher Sharpe.
+- **Scope:** only the main A (daily) and B (monthly) are tuned. The variants (daily B, sector-aware B, long-only) stay on textbook settings.
+- **Count:** 12 settings (3 for A, 9 for B), each logged in `research_log.md`, including failures.
+- **Output:** `config/tuned.yaml`, holding the settings the final test uses. If nothing passes, it's the textbook settings with a note.
+
 - Small grid only:
 
 | Parameter | Values |
