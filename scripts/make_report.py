@@ -103,11 +103,18 @@ def main() -> None:
     surv = pd.read_csv(TABLES / "survivorship_data_check.csv")
     dq = pd.read_csv(TABLES / "data_quality.csv").set_index("item")["value"]
     f = json.loads((TABLES / f"facts_{period}.json").read_text())
+    rb = pd.read_csv(TABLES / f"random_benchmark_{period}.csv").set_index("strategy")
+    co = pd.read_csv(TABLES / f"costs_{period}.csv").set_index("strategy")
+    se = pd.read_csv(TABLES / f"sector_exposure_{period}.csv").set_index("sector")
+    sc = pd.read_csv(TABLES / f"sector_compare_{period}.csv").set_index("strategy")
+    sv = pd.read_csv(TABLES / f"survivorship_{period}.csv").set_index("strategy")
+    fq = pd.read_csv(TABLES / f"frequency_{period}.csv").set_index("strategy")
     y0, y1 = f["period_start"][:4], f["period_end"][:4]
 
     A, AM, B, BD, BB, LO, EW, SPY = ("A: MA crossover (daily)", "A: MA crossover (monthly)", "B: 12-1 momentum (monthly)",
                                      "B: daily, no buffer", "B: daily + buffer", "Long-only momentum",
                                      "Equal-weight universe", "SPY (buy and hold)")
+    BS = "B: sector-aware"
     sA, sB = sq.iloc[0], sq.iloc[1]
     full = surv[surv["period"].str.contains("full")].set_index("portfolio")
     rsp, hist, today = (full.loc[k] for k in ("RSP (real equal-weight S&P 500 ETF)", "Historical list (our universe)",
@@ -125,6 +132,15 @@ def main() -> None:
     surv_rows = [[k.split(" (")[0] + (" (what I use)" if k.startswith("Historical") else ""), pct(r.annual_return),
                   "–" if r.gap_vs_rsp_per_year == 0 else pct(r.gap_vs_rsp_per_year), f"${r.growth_of_1:.2f}"]
                  for k, r in full.iterrows()]
+    cost_rows = [[k, num(co.loc[k].sharpe_frictionless), num(co.loc[k].sharpe_low), num(co.loc[k].sharpe_base),
+                  num(co.loc[k].sharpe_stress)] for k in (A, B, BD, BB, BS, LO)]
+    sv_rows = [[k, num(r.sharpe_historical), num(r.sharpe_today_list), pct(r.return_historical), pct(r.return_today_list),
+                pct(r.return_difference)] for k, r in sv.iterrows()]
+    fq_rows = [[k, num(r.sharpe_before_costs), num(r.net_sharpe), f"{r.trades_per_year:,.0f}",
+                pct(r.pct_held_5_days_or_less, False, 0), pct(r.trading_cost_per_year_size_adj, False, 2)]
+               for k, r in fq.iterrows()]
+    runs = int(rb.loc[A].runs)
+    removed = (today.gap_vs_rsp_per_year - hist.gap_vs_rsp_per_year) / today.gap_vs_rsp_per_year
     q_rows = [[name] + [pct(row[f"q{i}_avg_next_month"], digits=2) for i in range(1, 6)] + [num(row.mean_ic, 3)]
               for name, row in (("A: 50/200 trend strength", sA), ("B: 12-1 momentum", sB))]
 
@@ -133,11 +149,11 @@ def main() -> None:
 <main class="wrap">
 <h1>Does momentum still work in S&amp;P 500 stocks?</h1>
 <p class="meta">{date.today():%B %-d, %Y}. Results for {y0}–{y1}.</p>
-<nav class="toc"><a href="#strategies">Strategies</a><a href="#data">Data</a><a href="#backtest">Backtest</a><a href="#results">Results</a><a href="#why">Why it failed</a><a href="#check">Checking the engine</a><a href="#limits">Limitations</a><a href="#next">Next</a><a href="#run">Reproduce</a></nav>
+<nav class="toc"><a href="#strategies">Strategies</a><a href="#data">Data</a><a href="#backtest">Backtest</a><a href="#results">Results</a><a href="#why">Why it failed</a><a href="#checks">More checks</a><a href="#check">Checking the engine</a><a href="#limits">Limitations</a><a href="#next">Next</a><a href="#run">Reproduce</a></nav>
 <hr>
 
 <p>Momentum is one of the oldest ideas in investing: stocks that have gone up tend to keep going up for a while. I wanted to know if that still makes money in large US stocks after realistic trading costs, so I built a backtest from scratch and tested two classic versions on S&amp;P 500 stocks from {y0} to {y1}.</p>
-<p>Short answer: no. Neither strategy beat simply holding the market, and neither result can be told apart from luck. Strategy A, a moving-average trend rule, earned {pct(s.loc[A].annual_return)} a year with a Sharpe ratio of {num(s.loc[A].net_sharpe)}. Strategy B, the textbook 12-month momentum ranking, earned {pct(s.loc[B].annual_return)} a year with a Sharpe of {num(s.loc[B].net_sharpe)}. Holding SPY earned {pct(s.loc[SPY].annual_return)} a year with a Sharpe of {num(s.loc[SPY].net_sharpe)}.</p>
+<p>Short answer: no. Neither strategy beat simply holding the market, and neither result can be told apart from luck. Strategy A, a moving-average trend rule, earned {pct(s.loc[A].annual_return)} a year with a Sharpe ratio of {num(s.loc[A].net_sharpe)}. Strategy B, the textbook 12-month momentum ranking, earned {pct(s.loc[B].annual_return)} a year with a Sharpe of {num(s.loc[B].net_sharpe)}. Holding SPY earned {pct(s.loc[SPY].annual_return)} a year with a Sharpe of {num(s.loc[SPY].net_sharpe)}. A test against random stock picks shows that A's small gain came from timing the market, not from choosing stocks.</p>
 {figure(f"growth_{period}", f"Growth of $1 after trading and borrowing costs, {y0}–{y1}, log scale.", "Growth of one dollar for Strategy A, Strategy B and SPY")}
 <p class="note">These are development-period results. I held back January 2022 to November 2026 as a final test and haven't run anything on it yet. It gets run once, at the end, after every setting is locked.</p>
 
@@ -150,7 +166,7 @@ def main() -> None:
 <p>The universe is the S&amp;P 500 as it actually was on each day, not today's list. Using today's list is a common mistake: today's members are the companies that survived and grew, so a backtest that starts in 2010 with today's list already knows who the winners are. Membership history comes from the <a href="https://github.com/fja05680/sp500">fja05680/sp500</a> dataset, prices from Yahoo Finance, and the risk-free rate from 3-month Treasury bills (FRED).</p>
 <p>Yahoo deletes companies that were bought out or went bankrupt, so {dq["  with no Yahoo data (bought out / bankrupt / renamed)"]} of the {dq["Tickers ever in the index since 2008"]} tickers that were in the index at some point since 2008 have no prices. To measure how much that matters, I compared an equal-weight portfolio of each stock list with RSP, a real fund that has held the actual index members in equal amounts since 2003:</p>
 {table(["Stock list (2010–2026, equal-weight)", "Return / yr", "vs. the real index", "$1 grew to"], surv_rows)}
-<p>Today's list overstates returns by {pct(today.gap_vs_rsp_per_year)} a year. The historical list overstates them by {pct(hist.gap_vs_rsp_per_year)}, and about 0.2 points of that is RSP's fund fee. The leftover is mostly before 2018, when more of the index is missing.</p>
+<p>Today's list overstates returns by {pct(today.gap_vs_rsp_per_year, False)} a year. The historical list overstates them by {pct(hist.gap_vs_rsp_per_year, False)}, and about 0.2 points of that is RSP's fund fee. The leftover is mostly before 2018, when more of the index is missing.</p>
 {figure("survivorship_check", "Growth of $1 for equal-weight portfolios of each stock list and the real equal-weight fund (RSP).", "Survivorship check chart")}
 {figure("coverage", f"Share of the real index I have prices for: {dq['Share of members with price data, Jan 2010']} in January 2010, {dq['Share of members with price data, Jan 2022']} in January 2022, {dq['Share of members with price data, last day']} on the last day.", "Coverage of the real index over time")}
 <p>Three more fixes went into the data. I mapped {dq["Renamed tickers mapped (config/ticker_renames.csv)"]} renamed tickers by hand (Facebook's history sits under META, not FB). I removed {dq["Membership spells removed after review (config/membership_overrides.csv)"]} price series that belong to a different company than the one in the index, because dead companies' old tickers get reused. And I repaired {dq["Broken spin-off/dividend adjustments repaired (set to 0% that day)"]} broken Yahoo adjustments: Danaher, for example, showed a fake +61% day on its 2016 spin-off, which would have made it look like a huge momentum winner for a year. Only one share class per company is kept, so Alphabet isn't counted twice.</p>
@@ -163,7 +179,7 @@ def main() -> None:
 <h2 id="results">Results</h2>
 {table(["Strategy", "Sharpe", "t-stat", "Likely luck?", "Alpha / yr", "Beta", "Avg size", "Return / yr", "Max drawdown", "Cost drag / yr"], main_rows)}
 <p class="small">After costs, {y0}–{y1}. The t-stat is the more cautious of the plain and Newey-West versions; below 2 means the result could easily be luck. Alpha and beta are against SPY. Avg size is long plus short as a share of capital; the daily-plus-buffer version of B carries about 18% more money, so compare it on Sharpe.</p>
-<p>Strategy A made a little money, but its beta of {num(s.loc[A].beta)} and alpha of {pct(s.loc[A].alpha)} say it came from leaning long in a rising market, not from picking stocks. B stayed market-neutral as designed (beta {num(s.loc[B].beta)}) and lost {pct(abs(s.loc[B].annual_return), False)} a year. Buying only the winners made {pct(s.loc[LO].annual_return)} a year, which looks good until you set it next to SPY's {pct(s.loc[SPY].annual_return)}: its beta is {num(s.loc[LO].beta)} and its alpha {pct(s.loc[LO].alpha)}. Even a plain equal-weight portfolio of every index member (Sharpe {num(s.loc[EW].net_sharpe)}) beat every momentum version.</p>
+<p>Strategy A made a little money, but its beta of {num(s.loc[A].beta)} and alpha of {pct(s.loc[A].alpha)} say it came from leaning long in a rising market, not from picking stocks (the random-picks test below confirms this). B stayed market-neutral as designed (beta {num(s.loc[B].beta)}) and lost {pct(abs(s.loc[B].annual_return), False)} a year. Buying only the winners made {pct(s.loc[LO].annual_return)} a year, which looks good until you set it next to SPY's {pct(s.loc[SPY].annual_return)}: its beta is {num(s.loc[LO].beta)} and its alpha {pct(s.loc[LO].alpha)}. Even a plain equal-weight portfolio of every index member (Sharpe {num(s.loc[EW].net_sharpe)}) beat every momentum version.</p>
 {figure(f"long_only_{period}", f"Long-only momentum (top 20%) vs. SPY, after costs, {y0}–{y1}, log scale.", "Long-only momentum vs SPY")}
 {figure(f"drawdowns_{period}", f"How far each was below its previous high. A's worst fall ran from {mon(s.loc[A].dd_peak)} to {mon(s.loc[A].dd_trough)}; B's from {mon(s.loc[B].dd_peak)} to {mon(s.loc[B].dd_trough)}.", "Drawdown chart")}
 
@@ -174,25 +190,45 @@ def main() -> None:
 <p>The rank correlation between signal and next-month return (the information coefficient, IC) averaged {num(sA.mean_ic, 3)} for A and {num(sB.mean_ic, 3)} for B, and was positive in only {pct(sA.pct_months_ic_positive, False, 0)} and {pct(sB.pct_months_ic_positive, False, 0)} of months. A useful signal usually shows an IC of a few hundredths, positive most months.</p>
 <p><b>Trend following wins rarely but big, and turning points hurt.</b> Only {pct(tr.loc[A].pct_trades_profitable, False, 0)} of A's trades made money, but the average win ({pct(tr.loc[A].avg_win)}) was more than twice the average loss ({pct(tr.loc[A].avg_loss)}). After the COVID crash, hundreds of stocks crossed into downtrends just as the market rebounded, and A went {pct(f["a_min_net_exposure"], digits=0)} net short in {low_month}.</p>
 {figure(f"a_net_exposure_{period}", "Strategy A's net exposure (long minus short) moves with the market's trend.", "Strategy A net exposure over time")}
-<p><b>Checking daily is expensive.</b> Selling a stock as soon as it leaves the top 20% meant {tr.loc[BD].trades_per_year:,.0f} trades a year, with {pct(tr.loc[BD].pct_held_5_days_or_less, False, 0)} of positions held five days or less, and {pct(s.loc[BD].trading_cost_per_year_size_adj, False)} a year in trading costs. Waiting until a stock falls out of the top 30% cut that to {pct(s.loc[BB].trading_cost_per_year_size_adj, False)}, and checking monthly costs {pct(s.loc[B].trading_cost_per_year_size_adj, False)} (all per unit of size).</p>
 {table(["Strategy", "Trades / yr", "Avg days held", "Held ≤ 5 days", "Profitable", "Avg win", "Avg loss"], trade_rows)}
+
+<h2 id="checks">Five more checks</h2>
+<h3>Random stock picks</h3>
+<p>The cleanest test of a stock-picking rule is to compare it with the same rule choosing stocks at random. Each random version of A gets A's exact number of longs and shorts every day, so its net exposure follows A's and only the choice of stocks changes. Each random version of B holds as many random longs and shorts as B does each month. I ran {runs} of each and compared Sharpe ratios before costs.</p>
+{figure(f"random_a_{period}", f"Strategy A against {runs} random versions with the same market timing. Sharpe ratio before costs, {y0}–{y1}.", "Histogram of random Strategy A results with the real result marked")}
+<p>Real A had a Sharpe of {num(rb.loc[A].real_sharpe_before_costs)} before costs. The random versions averaged {num(rb.loc[A].random_mean)}, and {pct(rb.loc[A].share_random_at_least_as_good, False, 0)} of them did at least as well. So A's small return came from its market timing, and picking stocks by their own trend added nothing; if anything it cost a little. B landed in the middle of its random versions ({pct(rb.loc[B].share_random_at_least_as_good, False, 0)} did at least as well), so its picks were no better than chance either.</p>
+{figure(f"random_b_{period}", f"Strategy B against {runs} random versions holding the same number of stocks. Sharpe ratio before costs.", "Histogram of random Strategy B results with the real result marked")}
+<h3>Trading costs</h3>
+<p>B loses money even with no costs (Sharpe {num(co.loc[B].sharpe_frictionless)}), so costs make a weak signal worse but aren't why it fails. At high costs (0.25% per trade and 3% a year to borrow), B falls to {num(co.loc[B].sharpe_stress)} and A to {num(co.loc[A].sharpe_stress)}.</p>
+{figure(f"costs_{period}", "Sharpe ratio at each cost level: free, 0.05%, 0.10% and 0.25% per trade, with borrow fees of 0%, 0.5%, 1% and 3% a year.", "Sharpe ratio at four trading-cost levels")}
+{table(["Strategy (Sharpe)", "Free", "Low", "Base", "Stress"], cost_rows)}
+<h3>Hidden sector bets</h3>
+<p>Ranking all stocks together let B pile into some sectors and short others: its net sector bets added up to {pct(sc.loc[B].avg_sector_tilt, False, 0)} of capital on average. Energy cost it {pct(-se.loc["Energy"].total_contribution_per_year, False, 2)} a year and financials {pct(-se.loc["Financial Services"].total_contribution_per_year, False, 2)}, while technology added {pct(se.loc["Technology"].total_contribution_per_year, False, 2)}. Ranking stocks within each sector instead cut those bets to {pct(sc.loc[BS].avg_sector_tilt, False, 1)} and lowered the worst fall from {pct(sc.loc[B].max_drawdown)} to {pct(sc.loc[BS].max_drawdown)}, but the Sharpe ratio barely moved ({num(sc.loc[B].net_sharpe)} to {num(sc.loc[BS].net_sharpe)}). Removing the sector bets lowered risk and left the losses in place.</p>
+{figure(f"sector_tilt_{period}", "Strategy B's net sector bets by year: long minus short weight, yearly average. Blue is net long, red is net short.", "Heatmap of Strategy B's net sector weights by year")}
+{figure(f"sector_contribution_{period}", f"Return contribution of each sector to Strategy B per year, after costs, {y0}–{y1}.", "Bar chart of Strategy B's return by sector")}
+<h3>Survivorship bias, measured on the strategies</h3>
+<p>Running the same strategies on today's stock list, instead of the list as it was, inflates long-only momentum by {pct(sv.loc[LO].return_difference, False)} a year (Sharpe {num(sv.loc[LO].sharpe_historical)} to {num(sv.loc[LO].sharpe_today_list)}), A by {pct(sv.loc[A].return_difference, False)} and B by only {pct(sv.loc[B].return_difference, False)}. B barely moves because the bias lifts its long and short sides alike. My historical list removes about {pct(removed, False, 0)} of this bias, so what's left can't explain much of B's gap to the academic factor below.</p>
+{table(["Strategy", "Sharpe, historical list", "Sharpe, today's list", "Return / yr, historical", "Return / yr, today's", "Difference / yr"], sv_rows)}
+<h3>Checking daily</h3>
+<p>Before costs, B's Sharpe is about the same whichever way it's checked: {num(fq.loc[B].sharpe_before_costs)} monthly, {num(fq.loc[BD].sharpe_before_costs)} daily and {num(fq.loc[BB].sharpe_before_costs)} daily with the 30% buffer. So checking daily adds no information, only trading. Selling as soon as a stock leaves the top 20% meant {fq.loc[BD].trades_per_year:,.0f} trades a year, with {pct(fq.loc[BD].pct_held_5_days_or_less, False, 0)} of positions held five days or less, and {pct(fq.loc[BD].trading_cost_per_year_size_adj, False)} a year in trading costs per unit of size. The buffer cut that to {pct(fq.loc[BB].trading_cost_per_year_size_adj, False)}, against {pct(fq.loc[B].trading_cost_per_year_size_adj, False)} for checking monthly. A has the same Sharpe whether checked daily or monthly ({num(fq.loc[A].net_sharpe)} and {num(fq.loc[AM].net_sharpe)}).</p>
+{table(["Strategy", "Sharpe before costs", "Sharpe after costs", "Trades / yr", "Held ≤ 5 days", "Trading cost / yr"], fq_rows)}
 
 <h2 id="check">Checking the engine against the academic version</h2>
 <p>A weak result is only interesting if the code is right, so I compared B with the <a href="https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html">Ken French momentum factor</a> (UMD), the standard academic version built from all US stocks. At the same size and before costs, the two move together: correlation {umd["Correlation, daily"]} daily and {umd["Correlation, monthly"]} monthly, same direction in {umd["Months moving in the same direction"]} of months.</p>
 {figure(f"umd_vs_b_{period}", "Growth of $1 before costs. B is scaled to 100% long and 100% short, like UMD.", "Strategy B vs the Ken French momentum factor")}
-<p>B still earned less: {um["B average return / yr (before costs, UMD's size)"]} a year against UMD's {um["UMD average return / yr (before costs)"]}. UMD itself earned little in these years, so momentum was weak even across all US stocks. My best explanations for the rest of the gap: UMD covers all US stocks and half of it comes from small companies, where momentum is known to be stronger; B picks more extreme stocks (top and bottom 20% vs. 30%); and the bankrupt companies missing from my data are probably ones B would have shorted. The next round of tests checks the last two.</p>
+<p>B still earned less: {um["B average return / yr (before costs, UMD's size)"]} a year against UMD's {um["UMD average return / yr (before costs)"]}. UMD itself earned little in these years, so momentum was weak even across all US stocks. My best explanations for the rest of the gap: UMD covers all US stocks and half of it comes from small companies, where momentum is known to be stronger; B picks more extreme stocks (top and bottom 20% vs. 30%); and the bankrupt companies missing from my data are probably ones B would have shorted. The survivorship test above suggests the missing companies explain little of it. The 30% tails get tested with the other settings next.</p>
 
 <h2 id="limits">Limitations</h2>
 <ul>
-<li>{dq["  with no Yahoo data (bought out / bankrupt / renamed)"]} former index members have no price data. The leftover bias is about {pct(hist.gap_vs_rsp_per_year)} a year in equal-weight returns, mostly before 2018.</li>
+<li>{dq["  with no Yahoo data (bought out / bankrupt / renamed)"]} former index members have no price data. The leftover bias is about {pct(hist.gap_vs_rsp_per_year, False)} a year in equal-weight returns, mostly before 2018.</li>
 <li>Borrow costs are an assumption (1% a year for every stock), not observed rates.</li>
-<li>Sector labels are today's labels. They only matter for the sector tests still to come.</li>
+<li>Sector labels are Yahoo's current labels, applied to the whole period. A few companies changed sector over time.</li>
 <li>One universe and one 12-year period. Twelve years can't separate strategies whose Sharpe ratios differ by a few tenths.</li>
 <li>Yahoo's data has errors. I found and fixed the ones above; others may remain.</li>
 </ul>
 
 <h2 id="next">Next</h2>
-<p>The next tests: results at four cost levels; 500 versions of each strategy with random stock picks, which shows whether A's small gain comes from picking stocks or just from leaning long; a sector breakdown; and both strategies on today's list, to measure survivorship bias directly. Then a small grid of settings (6, 9 and 12-month momentum, 10 to 30% tails, three moving-average pairs), with the rule for changing settings written down before running it. Last, one run on the untouched 2022–2026 data.</p>
+<p>Next is a small grid of settings as a sensitivity check: 6, 9 and 12-month momentum, 10, 20 and 30% tails, and three moving-average pairs, tried on 2010–2017 and checked on 2018–2021. The rule for changing settings is written down before running it: a new setting has to make money in both periods, beat the textbook setting in both, and have neighboring settings that do too. Otherwise the textbook settings stay. Last comes one run on the untouched 2022–2026 data.</p>
 
 <h2 id="run">Reproduce</h2>
 <pre><code>python3 -m venv .venv &amp;&amp; source .venv/bin/activate
@@ -200,6 +236,7 @@ pip install -r requirements.txt &amp;&amp; pip install -e .
 python scripts/get_data.py       # downloads once (about 15 minutes)
 python scripts/build_data.py     # cleans the data, runs the data checks
 python scripts/make_results.py   # tables and charts for 2010–2021
+python scripts/make_checks.py    # the extra checks (about 4 minutes)
 pytest                           # {len(list((PROJECT_ROOT / "tests").glob("test_*.py")))} test files, including the look-ahead tests</code></pre>
 </main>
 <footer><div class="wrap">Every number on this page is generated from the project's results files. Data: Yahoo Finance, fja05680/sp500, Ken French Data Library, FRED.</div></footer>
