@@ -168,8 +168,8 @@ def main() -> None:
 <header class="site"><div class="wrap"><b>Momentum trading research</b><span>A backtest of S&amp;P 500 stocks</span></div></header>
 <main class="wrap">
 <h1>Does momentum still work in S&amp;P 500 stocks?</h1>
-<p class="meta">{date.today():%B %-d, %Y}. Development period {y0}–{y1}, final test {fy0}–{fy1}.</p>
-<nav class="toc"><a href="#strategies">Strategies</a><a href="#data">Data</a><a href="#backtest">Backtest</a><a href="#results">Results</a><a href="#why">Why it failed</a><a href="#checks">More checks</a><a href="#settings">Settings</a><a href="#final">Final test</a><a href="#check">Checking the engine</a><a href="#limits">Limitations</a><a href="#next">Next</a><a href="#run">Reproduce</a></nav>
+<p class="meta">{date.today():%B %-d, %Y}. Development period {y0}–{y1}, final test {fy0}–{fy1}. Code on <a href="https://github.com/hzhong26/momentum-trading">GitHub</a>.</p>
+<nav class="toc"><a href="#strategies">Strategies</a><a href="#data">Data</a><a href="#backtest">Backtest</a><a href="#results">Results</a><a href="#why">Why it failed</a><a href="#checks">More checks</a><a href="#settings">Settings</a><a href="#final">Final test</a><a href="#check">Checking the engine</a><a href="#audit">Audit</a><a href="#limits">Limitations</a><a href="#next">Next</a><a href="#run">Reproduce</a></nav>
 <hr>
 
 <p>Momentum is one of the oldest ideas in investing: stocks that have gone up tend to keep going up for a while. I wanted to know if that still makes money in large US stocks after realistic trading costs, so I built a backtest from scratch and tested two classic versions on S&amp;P 500 stocks from {y0} to {fy1}.</p>
@@ -257,6 +257,9 @@ def main() -> None:
 {figure(f"umd_vs_b_{period}", "Growth of $1 before costs. B is scaled to 100% long and 100% short, like UMD.", "Strategy B vs the Ken French momentum factor")}
 <p>B still earned less: {um["B average return / yr (before costs, UMD's size)"]} a year against UMD's {um["UMD average return / yr (before costs)"]}. UMD itself earned little in these years, so momentum was weak even across all US stocks. My best explanations for the rest of the gap: UMD covers all US stocks and half of it comes from small companies, where momentum is known to be stronger; B picks more extreme stocks (top and bottom 20% vs. 30%); and the bankrupt companies missing from my data are probably ones B would have shorted. The survivorship test above suggests the missing companies explain little of it. And the settings grid above shows that 30% tails don't help. In the final test the two lined up even more closely: correlation {umdf["Correlation, daily"]} daily, and almost the same return before costs ({umdf["B average return / yr (before costs, UMD's size)"]} a year for B against {umdf["UMD average return / yr (before costs)"]} for UMD).</p>
 
+<h2 id="audit">Auditing the code</h2>
+<p>After finishing, I audited every step with separately written code: I re-derived B's picks for every month, A's monthly resets and daily flips, the daily accounting, the costs and every headline number. It found no look-ahead and no accounting errors, and one bug in a side version: the daily-with-buffer version of B was selling stocks that were still inside its 30% band at each monthly reset. I fixed that, stopped the ranking check from using one price just outside each period, and reran every period, including the final test, as my plan requires when a bug turns up. Strategy A, Strategy B and the conclusions didn't change. Every finding is in the <a href="https://github.com/hzhong26/momentum-trading/blob/main/research_log.md">research log</a>.</p>
+
 <h2 id="limits">Limitations</h2>
 <ul>
 <li>{dq["  with no Yahoo data (bought out / bankrupt / renamed)"]} former index members have no price data. The leftover bias is about {pct(hist.gap_vs_rsp_per_year, False)} a year in equal-weight returns, mostly before 2018.</li>
@@ -270,7 +273,9 @@ def main() -> None:
 <p>Price data that includes delisted companies (Norgate, for example) would close the remaining survivorship gap. Testing mid and small caps would check momentum where it's known to be stronger, with higher trading costs to match. And since A's only useful part was market timing, a simple trend rule on SPY itself would capture that more cheaply than trading 500 stocks.</p>
 
 <h2 id="run">Reproduce</h2>
-<pre><code>python3 -m venv .venv &amp;&amp; source .venv/bin/activate
+<p>The code, tables and charts are on <a href="https://github.com/hzhong26/momentum-trading">GitHub</a>.</p>
+<pre><code>git clone https://github.com/hzhong26/momentum-trading.git &amp;&amp; cd momentum-trading
+python3 -m venv .venv &amp;&amp; source .venv/bin/activate
 pip install -r requirements.txt &amp;&amp; pip install -e .
 python scripts/get_data.py       # downloads once (about 15 minutes)
 python scripts/build_data.py     # cleans the data, runs the data checks

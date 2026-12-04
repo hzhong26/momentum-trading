@@ -2,6 +2,8 @@
 
 A backtest of two classic momentum strategies on the S&P 500 as it actually was on each day, 2010–2026, with realistic trading costs, look-ahead tests, and a final test on 2022–2026 data that was held back until every setting was locked.
 
+Full write-up: [harleyzhong.com/me/projects/momentum](https://harleyzhong.com/me/projects/momentum)
+
 **Short answer: no.** Over 17 years, neither strategy earned a measurable return above Treasury bills, while holding SPY returned +13.8% a year. Momentum came back a little in the final test (2022–2026), and my version tracked the academic momentum factor closely, but it still wasn't statistically reliable.
 
 ![Growth of $1](results/figures/growth_2010_2026.png)

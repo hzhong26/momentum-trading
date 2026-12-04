@@ -80,6 +80,8 @@ def main() -> None:
 
 A backtest of two classic momentum strategies on the S&P 500 as it actually was on each day, {y0}–{fy1}, with realistic trading costs, look-ahead tests, and a final test on {fy0}–{fy1} data that was held back until every setting was locked.
 
+Full write-up: [harleyzhong.com/me/projects/momentum](https://harleyzhong.com/me/projects/momentum)
+
 **Short answer: no.** Over {years} years, neither strategy earned a measurable return above Treasury bills, while holding SPY returned {pct(dvf.loc[SPY].return_all)} a year. Momentum came back a little in the final test ({fy0}–{fy1}), and my version tracked the academic momentum factor closely, but it still wasn't statistically reliable.
 
 ![Growth of $1](results/figures/growth_{y0}_{fy1}.png)

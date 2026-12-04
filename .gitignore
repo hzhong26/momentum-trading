@@ -20,3 +20,6 @@ dist/
 
 # Secrets
 .env
+
+# Early idea docs, kept private
+Pre-Brainstorm/
