@@ -1,0 +1,7 @@
+ticker,start,end,reason
+CPWR,2008-01-02,2011-12-30,"Compuware (bought 2014): Yahoo's CPWR series has zero volume, not the S&P 500 company"
+EP,2008-01-02,2012-05-24,"El Paso Corp (bought 2012): Yahoo's EP series has zero volume, not the S&P 500 company"
+GENZ,2008-01-02,2011-04-01,"Genzyme (bought 2011): Yahoo's GENZ series trades ~$0.2M/day, not the S&P 500 company"
+KG,2008-01-02,2010-12-17,"King Pharmaceuticals (bought 2010): Yahoo's KG series trades ~$1M/day, not the S&P 500 company"
+SII,2008-01-02,2010-08-26,"Smith International (bought 2010): Yahoo's SII series has zero volume and starts 2010"
+SUN,2008-01-02,2012-10-04,"Sunoco Inc (bought 2012): Yahoo's SUN is Sunoco LP from 2012-09-20, a different company"

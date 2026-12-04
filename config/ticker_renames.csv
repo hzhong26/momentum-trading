@@ -1,1 +1,42 @@
-old_ticker,new_ticker,note
+old_ticker,new_ticker,until,note
+ARNC,HWM,2020-04-03,Arconic Inc -> Howmet Aerospace (2020); Yahoo history only from Nov 2016
+ABC,COR,2023-08-29,AmerisourceBergen -> Cencora (2023)
+ADS,BFH,2020-06-19,Alliance Data -> Bread Financial (2022); new ticker never in the list
+ANTM,ELV,2022-06-27,Anthem -> Elevance Health (2022)
+BBT,TFC,2019-12-06,BB&T -> Truist (2019); Yahoo's BBT is now a different security
+BHGE,BKR,2019-10-17,Baker Hughes a GE co -> Baker Hughes (2019)
+BK,BNY,2026-05-20,Bank of New York Mellon ticker change (2026)
+BLL,BALL,2022-05-09,Ball Corp ticker change (2022)
+CBS,SKYD,2019-12-04,CBS -> ViacomCBS -> Paramount -> Paramount Skydance; one Yahoo history
+CTL,LUMN,2020-09-17,CenturyLink -> Lumen (2020)
+DWDP,DD,2019-05-31,DowDuPont -> DuPont (2019)
+EQR,VMRK,2026-08-17,"Equity Residential -> Vivmark Residential (2026); VMRK 2008 price matches EQR, not AVB"
+FB,META,2022-06-08,Facebook -> Meta (2022); Yahoo's FB is now a different security
+FBHS,FBIN,2022-12-16,Fortune Brands Home & Security -> Fortune Brands Innovations (2022)
+FI,FISV,2025-11-10,Fiserv ticker back from FI to FISV (2025)
+FII,FHI,2012-12-31,Federated Investors -> Federated Hermes (2020)
+FLT,CPAY,2024-03-22,FleetCor -> Corpay (2024)
+GPS,GAP,2022-02-01,Gap Inc ticker change (2024); new ticker never in the list
+HCP,DOC,2019-11-04,HCP -> Healthpeak (PEAK) -> DOC (2024)
+HFC,DINO,2021-06-03,HollyFrontier -> HF Sinclair (2022); new ticker never in the list
+HRS,LHX,2019-05-31,Harris -> L3Harris (2019)
+IR,TT,2020-03-02,Ingersoll-Rand plc -> Trane Technologies (2020); IR then reused by Ingersoll Rand Inc
+JEC,J,2019-12-09,Jacobs ticker change (2019)
+KORS,CPRI,2018-09-18,Michael Kors -> Capri Holdings (2019)
+LB,BBWI,2021-08-02,L Brands -> Bath & Body Works (2021); Yahoo's LB is now a different company
+MMC,MRSH,2026-01-13,Marsh McLennan ticker change (2026)
+MYL,VTRS,2020-11-16,Mylan -> Viatris (2020)
+NLOK,GEN,2022-11-07,NortonLifeLock -> Gen Digital (2022)
+PARA,SKYD,2025-08-07,Paramount -> Paramount Skydance; Yahoo's PARA data is corrupt
+PEAK,DOC,2024-03-01,Healthpeak ticker change to DOC (2024)
+PKI,RVTY,2023-05-15,PerkinElmer -> Revvity (2023)
+PSKY,SKYD,2026-11-30,Paramount Skydance ticker change (2026)
+PX,LIN,2018-10-30,Praxair -> Linde plc (2018)
+RE,EG,2023-07-07,Everest Re -> Everest Group (2023)
+SATS,ECHO,2026-06-23,EchoStar ticker change (2026); Yahoo's SATS is now a different security
+SYMC,GEN,2019-11-04,Symantec -> NortonLifeLock -> Gen Digital
+TMK,GL,2019-08-07,Torchmark -> Globe Life (2019)
+UTX,RTX,2020-04-02,United Technologies -> RTX (2020)
+VIAC,SKYD,2022-02-16,ViacomCBS -> Paramount -> Paramount Skydance
+WLTW,WTW,2022-01-07,Willis Towers Watson ticker change (2022)
+WYND,TNL,2018-05-30,Wyndham Worldwide -> Wyndham Destinations -> Travel + Leisure; new ticker never in the list

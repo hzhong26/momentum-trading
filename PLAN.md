@@ -24,7 +24,7 @@ Sub-questions:
 |---|---|---|
 | Universe | **Historical S&P 500 membership** (free `fja05680/sp500` list on GitHub). On each date, only stocks that were in the index **on that date** can be picked. Today's list is kept only for comparison. | Today's list includes stocks that got into the index *because* they went up a lot, which flatters momentum. The historical list removes that. What's left (stocks Yahoo has no data for) is **measured**, not just mentioned. |
 | Data | Free sources only: yfinance (prices, sectors), the GitHub membership list, Ken French factor data | WRDS isn't available (Rice access is grad-only) |
-| Period | Download from 2008. First signals need ~1 year of history, so results start Jan 2010 and run to Nov 2026. The membership list ends Sept 2026, so the last list is carried forward for Oct–Nov 2026. | Run to the latest data available |
+| Period | Download from 2008. First signals need ~1 year of history, so results start Jan 2010 and run to Nov 2026. The membership list ends **2026-08-18**. Changes after that are rebuilt from today's Wikipedia list (section 4). | Run to the latest data available |
 | How often we check | **A: daily.** Trade only stocks that flip; reset sizes to equal once a month. **B: monthly** as the main version, plus a **daily version with a buffer** for comparison. | A crossover happens on one day, so act on it promptly. B's ranking barely changes day to day, so daily checking mostly adds costs. Comparing the two is a finding in itself. |
 | Strategy A | 50/200-day moving-average crossover ("golden cross / death cross"). Each stock gets an equal-size long or short. **Net exposure floats.** | That's what makes it trend following and not a copy of B |
 | Strategy B | 12-1 momentum. Long top 20%, short bottom 20%, equal weight. **Net exposure is 0.** Bets that winners beat losers, not that they go up. | Standard textbook cross-sectional momentum |
@@ -118,26 +118,39 @@ B bets that **the top 20% will do better than the bottom 20%**, not that they go
 
 | Data | Source | Notes |
 |---|---|---|
-| Historical S&P 500 membership | `fja05680/sp500` on GitHub (free) | Which stocks were in the index on each date, through Sept 2026. Record the download date and the repo's commit. |
-| Today's S&P 500 list | Wikipedia "List of S&P 500 companies" | Only for the comparison in 7.1. Save a dated snapshot. |
+| Historical S&P 500 membership | `fja05680/sp500` on GitHub (free) | Which stocks were in the index on each date, through 2026-08-18. Record the download date and the repo's commit. |
+| Today's S&P 500 list | Wikipedia "List of S&P 500 companies" | Used for the comparison in 7.1, and to rebuild changes after 2026-08-18 (see below). Save a dated snapshot. |
 | Renamed tickers | Small hand-made table, `config/ticker_renames.csv` | Old ticker → current Yahoo ticker (e.g. `FB` → `META`, `GPS` → `GAP`). Committed to git. |
 | Daily prices (adj. close, close, volume) | yfinance | Download for **every stock that was ever a member**, in batches. **Cache to parquet once**, so backtests never call the internet. Convert tickers for Yahoo (`BRK.B` → `BRK-B`). |
-| Sectors | yfinance (`sector` field) | One source for all stocks, including ones that left the index, so labels are consistent |
+| Sectors | yfinance (`sector` field) | One source for all stocks, including ones that left the index, so labels are consistent. Gaps are filled by hand in `config/sector_overrides.csv` (1 stock: FISV). |
 | SPY | yfinance | Market benchmark (alpha/beta) |
 | RSP | yfinance | Real equal-weight S&P 500 ETF, used for the survivorship check |
-| Momentum factor (UMD) + risk-free rate | Ken French Data Library (daily CSVs) | Fill any recent gap in the risk-free rate with the FRED 3-month T-bill |
+| Risk-free rate | FRED 3-month T-bill (DTB3), all days | Ken French's *daily* risk-free rate is rounded to 0.01% per day (steps of ~2.5% a year), so it is not used |
+| Momentum factor (UMD) | Ken French Data Library (daily CSV) | Sanity check for Strategy B only; available through 2026-09-30 |
+
+**Changes after the list ends (2026-08-18 → Nov 2026).** Wikipedia no longer publishes a change log, so changes are rebuilt from today's list and its "Date added" column:
+- Additions enter on their "Date added".
+- Renames swap on the first day after the list ends.
+- Removed stocks that stopped trading leave the day after their last Yahoo price.
+- Removed stocks that still trade leave on the first addition date (the quarterly rebalance). **This date is an approximation.**
+
+Every change and how its date was set is saved in `results/tables/membership_changes_after_list`.
+
+**Yahoo's "close" is split-adjusted.** There is no truly raw price, so price *levels* are never used for anything. Dollar volume (close × volume) is still correct, because the split adjustment cancels out.
 
 **Known gap: stocks with no Yahoo data**
-- Yahoo deletes a stock's entire price history once it stops trading. A check on 2026-12-03 found that of the 345 stocks that left the index since 2010, about **234 have no data** (bought out or bankrupt, e.g. Activision, Silicon Valley Bank, Twitter) and about **107 have full data** because they still trade (e.g. Macy's). Phase 1 re-measures this after the renamed tickers are fixed.
-- Share of the real index with no data: roughly **33% in 2010 → 10% in 2022 → 3% in 2025**. The final test period is almost clean.
+- Yahoo deletes a stock's entire price history once it stops trading. Measured in Phase 1: of the **905 tickers** in the index at some point since 2008, **244 have no Yahoo data** (bought out or bankrupt, e.g. Activision, Silicon Valley Bank, Twitter).
+- After fixing 41 renamed tickers, the share of the real index we have price data for is **67.7% in Jan 2010 → 92.9% in Jan 2022 → 99.6% today**. The final test period is almost clean.
 - These stocks are left out. The effect goes both ways: missing bankruptcies make results look too good, and missing buyouts (price jumps on the offer) make them look too bad.
 - Phase 1 makes a chart of **"% of the real index we have data for, over time"** for the README.
 
 **Cleaning rules (write these into the README):**
 - Sort by ticker and date. Remove duplicate dates.
-- **Recycled tickers:** if a stock's Yahoo history starts *after* the date it supposedly joined the index, the ticker probably belongs to a different company now. Flag it and leave it out.
+- **Renamed tickers:** `config/ticker_renames.csv` maps 41 old tickers to the ticker Yahoo keeps the history under (e.g. FB → META). Each mapping is checked by hand and ends on the old ticker's last day, so a ticker reused later is never mapped. Candidates come from Wikipedia's "Date added": a renamed company keeps its original add date.
+- **Recycled tickers:** a membership spell is flagged when its Yahoo data starts partway through the spell, or trades far too little for an S&P 500 stock. Flags are reviewed by hand. Confirmed wrong-company data is removed in `config/membership_overrides.csv` (6 spells, all from 2010–2012). Days before a stock's first price are never eligible anyway.
+- **Broken spin-off adjustments:** if the dividend-adjusted and split-adjusted returns disagree by more than 10 points *and* the adjusted move is above 25%, Yahoo mis-applied a corporate-action adjustment. That day's return is set to 0% (3 cases: DHR, XRX, EXPE). Normal special dividends are left alone.
 - **Price gaps (e.g. trading halts):** a stock with no price on a day can't be traded that day. Keep the position through the gap. Its return is 0 on the missing days, and the whole move is counted when trading resumes. **Never trade at a stale price.** Every stock in our data still trades today, so gaps are temporary.
-- **Never use adjusted price levels** for anything, e.g. a "price above $5" filter. Use the raw close for those (see section 5).
+- **Never use price levels** for anything, e.g. a "price above $5" filter. Yahoo's prices are adjusted for later splits (see section 5).
 - Flag (don't silently drop) zero/negative prices and daily moves above ±50%. Report how many there are.
 - Save a short data-quality summary: number of stocks over time and missing-data %.
 
@@ -181,7 +194,7 @@ In maths terms: let **F_t be everything known at the close of day t**. A strateg
 
 | Leak | How it's handled |
 |---|---|
-| Yahoo adjusts old prices for later splits and dividends | Harmless for our signals, because they only compare prices with each other (12-1 ratio, 50-day vs. 200-day). The adjustment scales both sides equally. **Never use adjusted price levels**; use the raw close for those. |
+| Yahoo adjusts old prices for later splits and dividends | Harmless for our signals, because they only compare prices with each other (12-1 ratio, 50-day vs. 200-day). The adjustment scales both sides equally. **Never use price levels.** Yahoo's "close" is split-adjusted too, so no clean raw price exists. |
 | Sector labels are today's | Only affects the sector analysis; stated as a limitation |
 | Stocks Yahoo has no data for are missing | The survivorship gap: measured and charted (section 4) |
 | Choosing parameters after seeing results | Period guard below, tuning split (2010–2017 / 2018–2021), final test run once |
@@ -374,7 +387,9 @@ Momentum Trading/
 ├── config/
 │   ├── baseline.yaml
 │   ├── tuned.yaml          (Phase 5)
-│   └── ticker_renames.csv  old ticker → current Yahoo ticker
+│   ├── ticker_renames.csv  old ticker → current Yahoo ticker (hand-checked)
+│   ├── membership_overrides.csv  spells removed after review (wrong-company data)
+│   └── sector_overrides.csv      sectors filled by hand where Yahoo has none
 ├── data/                   (git-ignored)
 │   ├── raw/
 │   └── processed/
@@ -387,9 +402,14 @@ Momentum Trading/
 │   ├── metrics.py          Sharpe, t-stat, alpha/beta, drawdown, IC, ...
 │   └── plots.py
 ├── scripts/
-│   ├── get_data.py
+│   ├── get_data.py         downloads everything once into data/raw/
+│   ├── build_data.py       cleans data, runs the data checks, makes Phase 1 tables + charts
 │   └── run_backtest.py     reads a config, writes results/
 ├── tests/
+│   ├── test_config.py          settings load and bad settings are rejected
+│   ├── test_data.py            price cleaning (adjustment repair)
+│   ├── test_data_integrity.py  checks on the real built data (membership, prices, risk-free, sectors)
+│   ├── test_universe.py        membership, renames, eligibility, post-list changes
 │   ├── test_no_lookahead.py    future-scramble + leak-detector tests
 │   └── test_backtest_math.py   hand-calculated + timing tests
 ├── notebooks/
