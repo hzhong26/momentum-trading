@@ -130,7 +130,7 @@ def main() -> None:
     w = rb_w.weights
     px = pd.DataFrame(market.valuation_prices(), index=market.dates, columns=market.tickers)
     r = px.pct_change(fill_method=None).fillna(0).reindex(w.index)
-    contrib = w.shift(1).fillna(0) * r
+    contrib = w.shift(1).fillna(0) * r  # stock gains and losses only: before trading and borrow costs
     sec = sectors.reindex(w.columns).fillna("Unknown")
     years = len(w) / 252
     by = lambda frame: frame.T.groupby(sec).sum().T  # noqa: E731  (dates x sectors)
@@ -154,7 +154,7 @@ def main() -> None:
                   subtitle="Long minus short weight in each sector, yearly average (blue = net long, red = net short)")
     plots.hbar(se["total_contribution_per_year"], name=f"sector_contribution_{period}",
                title="Where Strategy B's return came from, by sector",
-               subtitle=f"Return contribution per year after costs, {start.year}–{end.year}", fmt="{:+.2%}")
+               subtitle=f"Return contribution per year before costs, {start.year}–{end.year}", fmt="{:+.2%}")
 
     def tilt_size(daily_w: pd.DataFrame) -> float:  # average total absolute net sector weight
         return float(by(daily_w).drop(columns="Unknown", errors="ignore").abs().sum(axis=1).mean())
