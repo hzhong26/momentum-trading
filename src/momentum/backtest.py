@@ -3,6 +3,8 @@
 Each trading day t, in this order:
   1. Update prices: every position moves with day t's return; cash earns the T-bill rate.
   2. Charge borrowing costs on short positions.
+     2b. A held stock delisted before day t (the market data says so, e.g. after a buyout) is paid
+     out in cash at its last price, with no trading cost, and any order for it is dropped.
   3. Execute the orders decided at the close of t-1, at day t's close, and charge trading costs.
      A stock with no price today can't trade: its order waits for the next price.
   4. Record value, exposures, turnover and costs.
@@ -11,6 +13,12 @@ Each trading day t, in this order:
 
 So a decision made from F_t is executed at the close of t+1 and first earns the move from
 t+1 to t+2. This timing lives here only; no strategy can change it.
+
+fill="open" is a sensitivity check (EXP-022): orders decided at the close of t-1 fill at day
+t's open instead. Step 1 then moves positions only from yesterday's close to today's open,
+step 3 fills at the open, and the rest of the day's move (open to close) follows the trades.
+Interest and the borrow fee stay where they are, before the trades. A stock with no usable
+open that day fills at its close, as in the default. Strategies still see closes only.
 
 Accounting: holdings in dollars plus cash; portfolio value V = cash + sum(holdings).
 Short sales add their proceeds to cash, and all cash earns the T-bill rate, so the
@@ -66,8 +74,12 @@ def run_backtest(
     costs: Costs = Costs(),
     record_decisions: bool = False,
     record_weights: bool = False,
+    fill: str = "close",
 ) -> BacktestResult:
-    """Run `strategy` with results from `start` to `end` (first decision at the close before start)."""
+    """Run `strategy` with results from `start` to `end` (first decision at the close before start).
+
+    fill: "close" (the default: next day's close) or "open" (next day's open, see the module notes).
+    """
     dates = market.dates
     i_start = int(dates.searchsorted(pd.Timestamp(start)))
     i_end = int(dates.searchsorted(pd.Timestamp(end), side="right")) - 1
@@ -76,9 +88,21 @@ def run_backtest(
 
     px_val = market.valuation_prices()
     tradable = market.tradable()
+    last_trade = market.last_trade_days()
     with np.errstate(invalid="ignore", divide="ignore"):
         rets = np.nan_to_num(px_val[1:] / px_val[:-1] - 1, nan=0.0)
     rets = np.vstack([np.zeros(px_val.shape[1]), rets])
+    if fill == "close":
+        fill_px, after = px_val, None
+    elif fill == "open":
+        opn = market.open_prices()
+        fill_px = np.where(np.isfinite(opn) & tradable, opn, px_val)  # no usable open: fill at the close
+        with np.errstate(invalid="ignore", divide="ignore"):
+            rets = np.nan_to_num(fill_px[1:] / px_val[:-1] - 1, nan=0.0)  # yesterday's close -> today's fill
+            after = np.nan_to_num(px_val / fill_px - 1, nan=0.0)          # today's fill -> today's close
+        rets = np.vstack([np.zeros(px_val.shape[1]), rets])
+    else:
+        raise ValueError(f"fill must be 'close' or 'open', got {fill!r}")
     rf_arr = rf.reindex(dates).to_numpy(dtype=float)
     c = costs.trade_bps / 1e4
     borrow_daily = costs.borrow_annual / 252
@@ -117,6 +141,14 @@ def run_backtest(
         borrow = borrow_daily * float(-hold[hold < 0].sum())    # 2. borrow fee
         cash -= borrow
 
+        for j in np.flatnonzero(last_trade < i):                # 2b. delisted: paid out at the last price
+            if hold[j] != 0:
+                e_day, e_px, side = open_trades.pop(j)
+                closed.append((j, e_day, i, side, e_px, px_val[i, j], "delisted"))
+                cash += hold[j]
+                hold[j] = 0.0
+            pending.pop(int(j), None)
+
         v = cash + hold.sum()                                   # 3. execute yesterday's orders
         traded = 0.0
         trade_cost = 0.0
@@ -128,7 +160,7 @@ def run_backtest(
             if dh == 0:
                 continue
             old_side, new_side = np.sign(hold[j]), np.sign(target)
-            price = px_val[i, j]
+            price = fill_px[i, j]
             if old_side != 0 and new_side != old_side:          # close (exit or flip)
                 e_day, e_px, side = open_trades.pop(j)
                 closed.append((j, e_day, i, side, e_px, price, "flip" if new_side != 0 else "exit"))
@@ -139,6 +171,12 @@ def run_backtest(
             traded += abs(dh)
             trade_cost += c * abs(dh)
         cash -= trade_cost
+
+        if after is not None:                                   # 3b. open fills: open -> close move
+            ra = after[i]
+            long_c += float((hold[hold > 0] * ra[hold > 0]).sum()) / v_prev
+            short_c += float((hold[hold < 0] * ra[hold < 0]).sum()) / v_prev
+            hold = hold * (1 + ra)
 
         v_end = cash + hold.sum()                               # 4. record
         w = hold / v_end

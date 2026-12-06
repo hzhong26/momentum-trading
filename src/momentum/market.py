@@ -100,6 +100,8 @@ class MarketData:
         min_history: int = 252,
         sectors: pd.Series | None = None,
         share_classes: pd.DataFrame | None = None,
+        adj_open: pd.DataFrame | None = None,
+        delisted: pd.Series | None = None,
     ):
         tickers = adj_close.columns
         mem = membership.reindex(index=adj_close.index, columns=tickers, fill_value=False).astype(bool)
@@ -118,18 +120,30 @@ class MarketData:
         last = self.dates[-1]
         self._month_end = np.append(months[1:] != months[:-1], (last + pd.offsets.BDay(1)).month != last.month)
         self._sectors = None if sectors is None else sectors.reindex(tickers).to_numpy(dtype=object)
+        # Opening prices are never put in a view: a decision at day t's close can't know day
+        # t+1's open. The engine uses them only to fill orders when asked to (fill="open").
+        self._open = None if adj_open is None else adj_open.reindex(index=self.dates, columns=tickers).to_numpy(dtype=float)
+        # Delisting events (ticker -> last trading day), e.g. a buyout. Public on the day after that last
+        # trade, like an exchange notice; the engine then pays a held position out at its last price.
+        # Without this a held stock that stops trading stays in the portfolio forever at 0%.
+        self._last_trade = np.full(len(tickers), len(self.dates), dtype=int)
+        if delisted is not None:
+            d = delisted.reindex(tickers).dropna()
+            self._last_trade[tickers.get_indexer(d.index)] = self.dates.searchsorted(pd.DatetimeIndex(d.to_numpy()), side="right") - 1
 
     @classmethod
     def from_processed(cls, cfg: dict) -> "MarketData":
         from momentum import data
 
         sectors = pd.read_parquet(data.PROCESSED_DIR / "sectors.parquet").set_index("ticker")["sector"]
+        has_open = (data.PROCESSED_DIR / "adj_open.parquet").exists()
         return cls(
             adj_close=data.load_panel("adj_close"),
             membership=data.load_panel("membership"),
             min_history=cfg["universe"]["min_history_days"],
             sectors=sectors,
             share_classes=load_share_classes(),
+            adj_open=data.load_panel("adj_open") if has_open else None,
         )
 
     def index_of(self, date) -> int:
@@ -164,3 +178,13 @@ class MarketData:
     def tradable(self) -> np.ndarray:
         """True where a stock has a real price that day (orders can only fill then)."""
         return ~np.isnan(self._px)
+
+    def last_trade_days(self) -> np.ndarray:
+        """Index of each stock's last trading day if it was delisted, else len(dates) (never)."""
+        return self._last_trade
+
+    def open_prices(self) -> np.ndarray:
+        """Adjusted opening prices (NaN where missing), for filling orders at the open."""
+        if self._open is None:
+            raise ValueError("no opening prices loaded: rebuild the data (scripts/build_data.py) or pass adj_open")
+        return self._open

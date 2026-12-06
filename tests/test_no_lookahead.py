@@ -43,17 +43,31 @@ def decisions_up_to(result, t_date):
     return [(d, o.targets, o.replace_all) for d, o in result.decisions if d <= t_date]
 
 
-def run(market, strategy, start, end):
-    return run_backtest(market, strategy, start, end, flat_rf(market, 0.0001), Costs(10, 0.01), record_decisions=True)
+def run(market, strategy, start, end, fill="close"):
+    return run_backtest(market, strategy, start, end, flat_rf(market, 0.0001), Costs(10, 0.01), record_decisions=True,
+                        fill=fill)
 
 
-def changed_before(make_strategy, px, mem, t, start_i, end_i, min_history=252):
-    """True if scrambling the data after day t changes any decision or return up to day t."""
+def random_opens(px: pd.DataFrame, seed: int = 2) -> pd.DataFrame:
+    """Made-up opening prices near each day's close."""
+    return px * np.exp(np.random.default_rng(seed).normal(0, 0.01, px.shape))
+
+
+def changed_before(make_strategy, px, mem, t, start_i, end_i, min_history=252, opens=None, delisted=None,
+                   share_classes=None):
+    """True if scrambling the data after day t changes any decision or return up to day t.
+
+    With `opens`, orders fill at the next open, and the opens after day t are scrambled too.
+    """
     sectors = pd.Series([["Tech", "Energy", "Health"][k % 3] for k in range(px.shape[1])], index=px.columns)
-    real = MarketData(px, mem, min_history=min_history, sectors=sectors)
-    fake = MarketData(*scramble_after(px, mem, t), min_history=min_history, sectors=sectors)
+    fill = "close" if opens is None else "open"
+    kw = dict(min_history=min_history, sectors=sectors, delisted=delisted, share_classes=share_classes)
+    real = MarketData(px, mem, adj_open=opens, **kw)
+    px2, mem2 = scramble_after(px, mem, t)
+    opens2 = None if opens is None else scramble_after(opens, mem, t, seed=3)[0]
+    fake = MarketData(px2, mem2, adj_open=opens2, **kw)
     s, e, td = px.index[start_i], px.index[end_i], px.index[t]
-    a, b = run(real, make_strategy(real), s, e), run(fake, make_strategy(fake), s, e)
+    a, b = run(real, make_strategy(real), s, e, fill), run(fake, make_strategy(fake), s, e, fill)
     # The test only means something if trading happened before t and the scramble bit after t.
     assert sum(len(o.targets) for _, o in a.decisions if _ <= td) > 0, "no decisions before t"
     assert not np.array_equal(a.returns.loc[td:].iloc[2:].to_numpy(), b.returns.loc[td:].iloc[2:].to_numpy()), \
@@ -113,16 +127,75 @@ def test_leak_detector_catches_a_cheating_strategy():
     assert changed_before(lambda m: Peek(m), px, mem, t=480, start_i=300, end_i=560)
 
 
+# ---------------------------------------------------------------- same tests, filling at the next open
+
+@pytest.mark.parametrize("name", STRATEGIES)
+def test_open_fills_scrambling_the_future_changes_nothing_before_it(name):
+    px, mem = random_market()
+    assert not changed_before(lambda m: STRATEGIES[name](), px, mem, t=480, start_i=300, end_i=560,
+                              opens=random_opens(px))
+
+
+def test_open_fills_leak_detector_catches_a_cheating_strategy():
+    px, mem = random_market()
+    assert changed_before(lambda m: Peek(m), px, mem, t=480, start_i=300, end_i=560, opens=random_opens(px))
+
+
+def test_opening_prices_never_reach_a_view():
+    px, mem = random_market()
+    v = MarketData(px, mem, adj_open=random_opens(px)).view(400)
+    assert not any("open" in f for f in v.__dataclass_fields__)
+    np.testing.assert_array_equal(v.prices, px.iloc[400 - len(v.dates) + 1 : 401].to_numpy())  # closes, not opens
+
+
 @pytest.mark.skipif(not (data.PROCESSED_DIR / "membership.parquet").exists(), reason="processed data not built")
+@pytest.mark.parametrize("fill", ["close", "open"])
 @pytest.mark.parametrize("name", ["A daily", "B monthly"])
-def test_scramble_on_real_data(name):
+def test_scramble_on_real_data(name, fill):
     """Same test on the real S&P 500 data, Jan-Aug 2015 with the future scrambled after Apr 30."""
     from momentum.market import load_share_classes, one_class_per_company
 
+    if fill == "open" and not (data.PROCESSED_DIR / "adj_open.parquet").exists():
+        pytest.skip("opening prices not built (scripts/build_data.py)")
     px = data.load_panel("adj_close").loc[:"2015-12-31"]
     mem = one_class_per_company(data.load_panel("membership").reindex(columns=px.columns, fill_value=False),
                                 load_share_classes()).loc[:"2015-12-31"]
+    opens = data.load_panel("adj_open").reindex_like(px) if fill == "open" else None
     t = px.index.get_loc(pd.Timestamp("2015-04-30"))
     s, e = px.index.get_loc(pd.Timestamp("2015-01-02")), px.index.get_loc(pd.Timestamp("2015-08-31"))
     maker = {"A daily": lambda m: TrendFollowing(50, 200, "daily"), "B monthly": lambda m: CrossSectionalMomentum()}[name]
-    assert not changed_before(maker, px, mem, t=t, start_i=s, end_i=e)
+    assert not changed_before(maker, px, mem, t=t, start_i=s, end_i=e, opens=opens)
+
+
+# ---------------------------------------------------------------- delisted stocks (EXP-023)
+
+def delist_some(px: pd.DataFrame, at: int, k: int = 6):
+    """Stop k stocks trading after day `at` (a buyout) and return the delisting events."""
+    px = px.copy()
+    cols = px.columns[:k]
+    px.iloc[at + 1:, :k] = np.nan
+    return px, pd.Series(px.index[at], index=cols)
+
+
+@pytest.mark.parametrize("name", ["A daily", "B monthly", "B long only"])
+def test_delistings_scrambling_the_future_changes_nothing_before_it(name):
+    px, mem = random_market()
+    px, delisted = delist_some(px, at=420)
+    assert not changed_before(lambda m: STRATEGIES[name](), px, mem, t=480, start_i=300, end_i=560, delisted=delisted)
+
+
+@pytest.mark.skipif(not (data.RAW_DIR / "alpaca" / "missing_members.parquet").exists()
+                    or not (data.PROCESSED_DIR / "membership.parquet").exists(), reason="Alpaca fill not downloaded")
+@pytest.mark.parametrize("name", ["A daily", "B monthly"])
+def test_scramble_on_filled_data(name):
+    """The real data with Alpaca's delisted members filled in, 2018 with the future scrambled after Sep 28."""
+    from momentum import alpaca_fill
+    from momentum.market import load_share_classes
+
+    f = alpaca_fill.build("2026-11-30")
+    px, mem = f.adj_close.loc[:"2019-06-28"], f.membership.reindex(columns=f.adj_close.columns, fill_value=False).loc[:"2019-06-28"]
+    t = px.index.get_loc(pd.Timestamp("2018-09-28"))
+    s, e = px.index.get_loc(pd.Timestamp("2018-01-02")), px.index.get_loc(pd.Timestamp("2019-03-29"))
+    maker = {"A daily": lambda m: TrendFollowing(50, 200, "daily"), "B monthly": lambda m: CrossSectionalMomentum()}[name]
+    classes = pd.concat([load_share_classes(), alpaca_fill.EXTRA_SHARE_CLASSES])
+    assert not changed_before(maker, px, mem, t=t, start_i=s, end_i=e, delisted=f.delisted, share_classes=classes)

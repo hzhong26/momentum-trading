@@ -1,0 +1,9 @@
+ticker,symbol,start,end,asof,note
+AABA,YHOO,2016-01-04,2017-06-16,2017-06-16,"Yahoo Inc. traded as YHOO until 2017-06-16; the index list already calls it AABA"
+AABA,AABA,2017-06-19,2017-07-31,2017-07-31,"Renamed Altaba (AABA) on 2017-06-19; prices after it left the index, so it can be sold"
+XL,XL,2016-01-04,2016-07-22,2016-01-04,"XL Group plc (Ireland); Alpaca treats the July 2016 move to Bermuda as a new company"
+XL,XL,2016-07-25,2018-10-26,2018-09-11,"XL Group Ltd (Bermuda) after the move"
+DAY,CDAY,2016-01-04,2024-01-31,2024-01-31,"Ceridian (CDAY, listed 2018) renamed Dayforce (DAY) on 2024-02-01; Alpaca keeps them apart"
+DAY,DAY,2024-02-01,2026-03-23,2026-02-06,"Dayforce after the rename"
+WBD,DISCA,2016-01-04,2022-04-08,2022-04-08,"Discovery Inc. (DISCA) renamed Warner Bros. Discovery (WBD) on 2022-04-08 when it bought WarnerMedia; same legal company"
+WBD,WBD,2022-04-11,2026-11-02,2026-09-18,"Warner Bros. Discovery after the rename"

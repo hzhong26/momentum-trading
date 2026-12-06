@@ -2,6 +2,7 @@
 
     python scripts/run_backtest.py --strategy A
     python scripts/run_backtest.py --strategy B --costs stress
+    python scripts/run_backtest.py --strategy B --fill open    # fill at the next open (EXP-022)
 
 Strategies: A, A_monthly, B, B_daily (no buffer), B_daily_buffer, B_long_only.
 The period comes from the config (period: dev = 2010-2021). Results after 2021 are only
@@ -27,13 +28,13 @@ from momentum.portfolio import make_strategy
 RUN_DIR = PROJECT_ROOT / "data" / "runs"  # git-ignored
 
 
-def run_named(cfg: dict, market: MarketData, name: str, scenario: str | None = None):
+def run_named(cfg: dict, market: MarketData, name: str, scenario: str | None = None, fill: str = "close"):
     """Run a strategy variant over the config's period (the period guard lives here)."""
     start, end = period_range(cfg)
     rf = data.load_panel("risk_free")["rf"]
     costs = Costs.from_config(cfg, scenario)
-    net = run_backtest(market, make_strategy(name, cfg), start, end, rf, costs)
-    gross = run_backtest(market, make_strategy(name, cfg), start, end, rf, Costs(0, 0))
+    net = run_backtest(market, make_strategy(name, cfg), start, end, rf, costs, fill=fill)
+    gross = run_backtest(market, make_strategy(name, cfg), start, end, rf, Costs(0, 0), fill=fill)
     return net, gross
 
 
@@ -42,12 +43,13 @@ def main() -> None:
     p.add_argument("--strategy", required=True)
     p.add_argument("--costs", default=None, help="cost scenario (default: the config's)")
     p.add_argument("--config", default=str(CONFIG_DIR / "baseline.yaml"))
+    p.add_argument("--fill", choices=["close", "open"], default="close", help="fill orders at the next close (default) or open")
     args = p.parse_args()
 
     cfg = load_config(args.config)
     t0 = time.time()
     market = MarketData.from_processed(cfg)
-    net, gross = run_named(cfg, market, args.strategy, args.costs)
+    net, gross = run_named(cfg, market, args.strategy, args.costs, args.fill)
     spy = data.load_panel("benchmarks")["SPY"].pct_change()
     rf = data.load_panel("risk_free")["rf"]
     ev = cfg["evaluation"]
@@ -55,14 +57,14 @@ def main() -> None:
                           whipsaw_days=cfg["strategy_a"]["whipsaw_days"])
 
     scenario = args.costs or cfg["costs"]["scenario"]
-    out = RUN_DIR / f"{args.strategy}_{scenario}_{cfg['period']}"
+    out = RUN_DIR / f"{args.strategy}_{scenario}_{cfg['period']}{'_open' if args.fill == 'open' else ''}"
     out.mkdir(parents=True, exist_ok=True)
     net.daily.to_parquet(out / "daily.parquet")
     gross.daily.to_parquet(out / "daily_gross.parquet")
     net.trades.to_csv(out / "trades.csv", index=False)
     pd.Series(s).to_frame("value").to_csv(out / "summary.csv")
 
-    print(f"{net.name}  |  {s['start']} to {s['end']}  |  costs: {scenario}  |  {time.time() - t0:.1f}s")
+    print(f"{net.name}  |  {s['start']} to {s['end']}  |  costs: {scenario}  |  fill: next {args.fill}  |  {time.time() - t0:.1f}s")
     for k, v in s.items():
         if k not in ("strategy", "start", "end"):
             print(f"  {k:24} {v:.4f}" if isinstance(v, float) else f"  {k:24} {v}")

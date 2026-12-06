@@ -71,7 +71,8 @@ def main() -> None:
     sectors["sector"] = sectors["ticker"].map(sector_fix).fillna(sectors["sector"])
 
     # ---- save processed data
-    for name, df in {"adj_close": adj, "close": close, "volume": volume,
+    adj_open = data.adjusted_open(panels["open"], adj, close)  # engine only, for the next-open fill check
+    for name, df in {"adj_close": adj, "close": close, "volume": volume, "adj_open": adj_open,
                      "membership": mat, "benchmarks": bench, "risk_free": rf}.items():
         data.save_panel(df, name)
     today_mat = pd.DataFrame(True, index=calendar, columns=sorted(set(today["ticker"]) & set(has_data)))

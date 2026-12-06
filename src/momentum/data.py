@@ -194,6 +194,95 @@ def fetch_prices(
     return out
 
 
+# --------------------------------------------------------------------------
+# Prices for delisted former members (Alpaca, 2016 on), EXP-023
+# --------------------------------------------------------------------------
+
+ALPACA_URL = "https://data.alpaca.markets/v2/stocks/bars"
+ALPACA_FIRST_DAY = date(2016, 1, 4)  # Alpaca's daily history starts here, for every stock
+
+
+def alpaca_keys() -> tuple[str, str]:
+    """Alpaca API keys from the environment, or from the git-ignored .env file in the project folder."""
+    import os
+
+    env = dict(os.environ)
+    dotenv = PROJECT_ROOT / ".env"
+    if dotenv.exists():
+        for line in dotenv.read_text().splitlines():
+            if "=" in line and not line.lstrip().startswith("#"):
+                k, v = line.split("=", 1)
+                env.setdefault(k.strip().removeprefix("export ").strip(), v.strip().strip("'\""))
+    key, secret = env.get("APCA_API_KEY_ID"), env.get("APCA_API_SECRET_KEY")
+    if not key or not secret:
+        raise RuntimeError("Alpaca keys missing: set APCA_API_KEY_ID and APCA_API_SECRET_KEY (environment or .env)")
+    return key, secret
+
+
+def _alpaca_bars(session: requests.Session, symbol: str, start: date, end: date, asof: date, adjustment: str) -> pd.DataFrame:
+    params = {"symbols": symbol, "timeframe": "1Day", "start": str(start), "end": str(end), "adjustment": adjustment,
+              "feed": "sip", "limit": 10000, "asof": str(asof)}
+    rows, token = [], None
+    while True:
+        if token:
+            params["page_token"] = token
+        r = session.get(ALPACA_URL, params=params, timeout=30)
+        if r.status_code == 429:  # rate limit: wait and retry
+            time.sleep(5)
+            continue
+        r.raise_for_status()
+        j = r.json()
+        rows += (j.get("bars") or {}).get(symbol, [])
+        token = j.get("next_page_token")
+        if not token:
+            break
+    df = pd.DataFrame(rows, columns=["t", "o", "h", "l", "c", "v"])
+    df["date"] = pd.to_datetime(df["t"], utc=True).dt.tz_convert("America/New_York").dt.tz_localize(None).dt.normalize()
+    return df.drop(columns="t")
+
+
+def fetch_alpaca_prices(segments: pd.DataFrame, name: str = "missing_members", refresh: bool = False) -> Path:
+    """Daily bars from Alpaca for former members Yahoo has no data for, in fetch_prices' long format.
+
+    `segments` has one row per (ticker, symbol, start, end, asof): `asof` tells Alpaca which company
+    the symbol meant on that date, so a later reuse of the ticker isn't picked up. `adj_close` is
+    split-, dividend- and spin-off-adjusted. Unlike Yahoo, open/high/low/close are the raw traded
+    prices: Alpaca's split adjustment treats some spin-offs as splits (WRK 2016-05-16, TGNA
+    2017-06-01), so only raw prices give build_price_panels' repair check a sound reference.
+    A ticker downloaded in several segments (a new symbol, or a new legal entity for the same
+    company) is joined so that the adjusted/raw ratio carries across each seam.
+    """
+    folder = RAW_DIR / "alpaca"
+    folder.mkdir(parents=True, exist_ok=True)
+    out = folder / f"{name}.parquet"
+    if out.exists() and not refresh:
+        return out
+    key, secret = alpaca_keys()
+    s = requests.Session()
+    s.headers.update({"APCA-API-KEY-ID": key, "APCA-API-SECRET-KEY": secret})
+    frames: dict[str, list[pd.DataFrame]] = {}
+    for n, seg in enumerate(segments.sort_values(["ticker", "start"]).itertuples(), 1):
+        raw = _alpaca_bars(s, seg.symbol, seg.start, seg.end, seg.asof, "raw").set_index("date")
+        full = _alpaca_bars(s, seg.symbol, seg.start, seg.end, seg.asof, "all").set_index("date")
+        df = pd.DataFrame({"ticker": seg.ticker, "open": raw["o"], "high": raw["h"], "low": raw["l"],
+                           "close": raw["c"], "adj_close": full["c"].reindex(raw.index), "volume": raw["v"],
+                           "alpaca_symbol": seg.symbol})
+        if not df.empty:
+            frames.setdefault(seg.ticker, []).append(df)
+        if n % 20 == 0 or n == len(segments):
+            print(f"  alpaca: {n}/{len(segments)} segments")
+    for parts in frames.values():  # join segments: rescale earlier ones so adj/raw is continuous at each seam
+        for k in range(len(parts) - 2, -1, -1):
+            nxt, prev = parts[k + 1].iloc[0], parts[k].iloc[-1]
+            parts[k]["adj_close"] *= (nxt["adj_close"] / nxt["close"]) / (prev["adj_close"] / prev["close"])
+    prices = pd.concat([p.reset_index() for parts in frames.values() for p in parts], ignore_index=True)
+    prices = prices.sort_values(["ticker", "date"], ignore_index=True)
+    prices.to_parquet(out, index=False)
+    segments.to_csv(folder / f"{name}_segments.csv", index=False)
+    _write_manifest(folder, {"source": "Alpaca market data API v2, SIP feed, daily bars", "segments": len(segments)})
+    return out
+
+
 def fetch_sectors(tickers: list[str], pause: float = 0.3, refresh: bool = False) -> Path:
     """Yahoo sector, industry and company name for each ticker (cached, resumable)."""
     import yfinance as yf
@@ -293,7 +382,7 @@ def build_price_panels(prices_paths: list[Path], calendar: pd.DatetimeIndex) -> 
 
     panels = {
         field: long.pivot(index="date", columns="ticker", values=field).reindex(calendar).sort_index(axis=1)
-        for field in ("adj_close", "close", "volume")
+        for field in ("adj_close", "close", "volume", "open")
     }
     adj = panels["adj_close"]
     nonpositive = adj.le(0)
@@ -326,6 +415,19 @@ def build_price_panels(prices_paths: list[Path], calendar: pd.DatetimeIndex) -> 
         "adjustment_fixes": pd.DataFrame(fixes, columns=["date", "ticker", "adj_return_removed", "close_return"]),
     }
     return panels, quality
+
+
+def adjusted_open(open_: pd.DataFrame, adj_close: pd.DataFrame, close: pd.DataFrame) -> pd.DataFrame:
+    """Opening prices on the same split- and dividend-adjusted basis as `adj_close`.
+
+    Yahoo's `open` is split-adjusted like `close`, so each day's open is scaled by that day's
+    adjustment factor adj_close / close (taken after the spin-off repairs above). The
+    open-to-close move then equals the raw one, and a dividend lands in the overnight move on
+    its ex-date, where it belongs. Missing or non-positive opens stay NaN; the engine then
+    fills that day's order at the close instead.
+    """
+    adj_open = open_.reindex_like(adj_close) * adj_close / close.reindex_like(adj_close)
+    return adj_open.mask(adj_open.le(0))
 
 
 def build_risk_free(french_path: Path, fred_path: Path, calendar: pd.DatetimeIndex) -> pd.DataFrame:
