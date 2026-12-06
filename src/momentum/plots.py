@@ -169,6 +169,35 @@ def line_chart(
     return _save(fig, name)
 
 
+def exposure_with_drawdown(exposure: pd.Series, drawdown: pd.Series, name: str, title: str, subtitle: str,
+                           note: tuple, color: str, dd_color: str, dd_title: str) -> Path:
+    """A strategy's net exposure (%, top) over the market's drawdown (fraction, bottom), same dates."""
+    fig, (ax, ax2) = plt.subplots(2, 1, figsize=(9, 6.2), dpi=DPI, sharex=True,
+                                  gridspec_kw={"height_ratios": [2.6, 1], "hspace": 0.28})
+    fig.patch.set_facecolor(SURFACE)
+    for a in (ax, ax2):
+        _style(a)
+    e = exposure.dropna()
+    ax.plot(e.index, e.values, color=color, linewidth=2, solid_capstyle="round", solid_joinstyle="round")
+    ax.fill_between(e.index, e.values, 0, color=color, alpha=0.10, linewidth=0)
+    ax.axhline(0, color=AXIS, linewidth=1, zorder=1)
+    ax.scatter([e.index[-1]], [e.iloc[-1]], s=36, color=color, edgecolors=SURFACE, linewidths=2, zorder=3)
+    ax.yaxis.set_major_formatter(mticker.StrMethodFormatter("{x:+.0f}%"))
+    ax.margins(x=0.01)
+    x, y, text, dx, dy = note
+    ax.annotate(text, (x, y), xytext=(dx, dy), textcoords="offset points", va="center",
+                ha="right" if dx < 0 else "left", fontsize=8.5, color=INK_2, arrowprops=dict(arrowstyle="-", color=AXIS, lw=0.8))
+    _titles(ax, title, subtitle)
+    _end_labels(fig, ax, [(e.index[-1], e.iloc[-1], f"{e.iloc[-1]:+.0f}%")])
+    d = drawdown.dropna()
+    ax2.plot(d.index, d.values, color=dd_color, linewidth=1.6, solid_capstyle="round", solid_joinstyle="round")
+    ax2.fill_between(d.index, d.values, 0, color=dd_color, alpha=0.10, linewidth=0)
+    ax2.yaxis.set_major_formatter(mticker.StrMethodFormatter("{x:.0%}"))
+    ax2.text(0, 1.04, dd_title, transform=ax2.transAxes, fontsize=9, color=INK_2, va="bottom")
+    ax.tick_params(labelbottom=False)
+    return _save(fig, name)
+
+
 def bar_chart(
     groups: dict[str, list[float]],
     categories: list[str],

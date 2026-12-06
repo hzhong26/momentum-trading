@@ -66,10 +66,12 @@ def test_old_tickers_hold_no_membership_up_to_rename(d):
 
 def test_rename_targets_have_prices_while_members(d):
     raw = universe.membership_matrix(data.load_membership_snapshots(), d["adj"].index).loc[START:]
+    filled = set(data.load_panel("alpaca_filled").index)  # Alpaca prices start 2016-01-04 (EXP-024)
     for r in universe.load_renames().itertuples():
         if r.old_ticker not in raw.columns or (r.old_ticker, r.new_ticker) in LATE_HISTORY_OK:
             continue
-        days = raw.index[raw[r.old_ticker] & (raw.index <= r.until)]
+        since = pd.Timestamp(data.ALPACA_FIRST_DAY) if r.new_ticker in filled else START
+        days = raw.index[raw[r.old_ticker] & (raw.index <= r.until) & (raw.index >= since)]
         if len(days):
             share = d["adj"][r.new_ticker].reindex(days).notna().mean()
             assert share > 0.99, f"{r.old_ticker}->{r.new_ticker}: prices on {share:.0%} of member days"

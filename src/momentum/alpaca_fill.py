@@ -1,8 +1,9 @@
-"""Former index members Yahoo has no prices for, filled in from Alpaca (2016 on). EXP-023.
+"""Former index members Yahoo has no prices for, filled in from Alpaca (2016 on).
 
-Used only by the survivorship sensitivity check (scripts/make_survivorship_fill.py) and its tests:
-the published results use Yahoo alone. Which tickers are filled depends only on index
-membership, never on how a stock did, so the fill can't select winners or losers.
+Tested as a sensitivity check in EXP-023 and part of the main data build since EXP-024
+(scripts/build_data.py). Which tickers are filled depends only on index membership, never on
+how a stock did, so the fill can't select winners or losers. Renames and share classes for the
+filled tickers live in config/ticker_renames.csv and config/share_classes.csv like any other.
 """
 
 from __future__ import annotations
@@ -13,26 +14,21 @@ import pandas as pd
 
 from momentum import data
 from momentum.config import CONFIG_DIR
-from momentum.market import MarketData, load_share_classes
-
-# Same company under a new ticker, neither on Yahoo: one continuous history, as config/ticker_renames.csv does
-RENAMES = {"COG": "CTRA", "CDAY": "DAY", "DISCA": "WBD"}  # Cabot -> Coterra, Ceridian -> Dayforce, Discovery -> WBD
-# One share class per company, as config/share_classes.csv does for the Yahoo tickers
-EXTRA_SHARE_CLASSES = pd.DataFrame([{"keep": "WBD", "drop": "DISCK", "reason": "Discovery: class A (now WBD) in the index longer"}])
 
 
 @dataclass
-class Filled:
-    adj_close: pd.DataFrame     # Yahoo's panel plus the filled tickers
-    membership: pd.DataFrame    # with RENAMES applied
-    delisted: pd.Series         # filled ticker -> last trading day, for every one whose prices end before the data does
-    missing: list[str]          # the filled tickers
+class Fill:
+    panels: dict[str, pd.DataFrame]  # adj_close, close (raw), volume, open (raw) for the filled tickers
+    last_trade: pd.Series            # filled ticker -> last day with a price
+    delisted: pd.Series              # the ones whose prices end before the data does (bought out or failed)
+    missing: list[str]               # the filled tickers
     segments: pd.DataFrame
     quality: dict
 
 
-def build_segments(mem: pd.DataFrame, missing: list[str], final_end: pd.Timestamp) -> pd.DataFrame:
+def build_segments(mem: pd.DataFrame, missing: list[str], final_end) -> pd.DataFrame:
     """What to download for each missing ticker: from Alpaca's first day to 45 days after it left the index."""
+    final_end = pd.Timestamp(final_end)
     overrides = pd.read_csv(CONFIG_DIR / "alpaca_symbols.csv")
     rows = []
     for t in missing:
@@ -48,26 +44,14 @@ def build_segments(mem: pd.DataFrame, missing: list[str], final_end: pd.Timestam
     return segs
 
 
-def build(final_end, refresh: bool = False) -> Filled:
-    """Yahoo's prices plus Alpaca's for the missing tickers, cleaned with build_price_panels' checks."""
-    final_end = pd.Timestamp(final_end)
-    adj = data.load_panel("adj_close")
-    mem = data.load_panel("membership").astype(bool)
-    for old, new in RENAMES.items():
-        mem[new] |= mem[old]
-        mem[old] = False
-    missing = [t for t in mem.columns if t not in adj.columns and mem.loc[str(data.ALPACA_FIRST_DAY):, t].any()]
+def fill(mem: pd.DataFrame, yahoo_tickers, calendar: pd.DatetimeIndex, final_end, refresh: bool = False) -> Fill:
+    """Alpaca prices for every member from 2016 on that has no Yahoo prices, cleaned by build_price_panels."""
+    have = set(yahoo_tickers)
+    missing = [t for t in mem.columns if t not in have and mem.loc[str(data.ALPACA_FIRST_DAY):, t].any()]
     segs = build_segments(mem, missing, final_end)
     path = data.fetch_alpaca_prices(segs, refresh=refresh)
-    panels, quality = data.build_price_panels([path], adj.index)
-    alp = panels["adj_close"].reindex(columns=missing)
-    last = alp.apply(pd.Series.last_valid_index).dropna()
-    delisted = last[last < adj.index[-1]]
-    filled = pd.concat([adj, alp], axis=1).sort_index(axis=1)
-    return Filled(filled, mem, delisted, missing, segs, quality)
-
-
-def market(f: Filled, min_history: int = 252) -> MarketData:
-    sectors = pd.read_parquet(data.PROCESSED_DIR / "sectors.parquet").set_index("ticker")["sector"]
-    return MarketData(f.adj_close, f.membership, min_history, sectors=sectors,
-                      share_classes=pd.concat([load_share_classes(), EXTRA_SHARE_CLASSES]), delisted=f.delisted)
+    panels, quality = data.build_price_panels([path], calendar)
+    panels = {k: v.reindex(columns=missing) for k, v in panels.items()}
+    last = panels["adj_close"].apply(pd.Series.last_valid_index)
+    delisted = last[last < calendar[-1]].dropna()
+    return Fill(panels, last, delisted, missing, segs, quality)

@@ -184,18 +184,19 @@ def test_delistings_scrambling_the_future_changes_nothing_before_it(name):
     assert not changed_before(lambda m: STRATEGIES[name](), px, mem, t=480, start_i=300, end_i=560, delisted=delisted)
 
 
-@pytest.mark.skipif(not (data.RAW_DIR / "alpaca" / "missing_members.parquet").exists()
-                    or not (data.PROCESSED_DIR / "membership.parquet").exists(), reason="Alpaca fill not downloaded")
+@pytest.mark.skipif(not (data.PROCESSED_DIR / "alpaca_filled.parquet").exists(), reason="processed data not built")
 @pytest.mark.parametrize("name", ["A daily", "B monthly"])
 def test_scramble_on_filled_data(name):
     """The real data with Alpaca's delisted members filled in, 2018 with the future scrambled after Sep 28."""
-    from momentum import alpaca_fill
-    from momentum.market import load_share_classes
+    from momentum.market import load_share_classes, one_class_per_company
 
-    f = alpaca_fill.build("2026-11-30")
-    px, mem = f.adj_close.loc[:"2019-06-28"], f.membership.reindex(columns=f.adj_close.columns, fill_value=False).loc[:"2019-06-28"]
+    filled = data.load_panel("alpaca_filled")
+    px = data.load_panel("adj_close").loc[:"2019-06-28"]
+    mem = one_class_per_company(data.load_panel("membership").reindex(columns=px.columns, fill_value=False),
+                                load_share_classes()).loc[:"2019-06-28"]
     t = px.index.get_loc(pd.Timestamp("2018-09-28"))
     s, e = px.index.get_loc(pd.Timestamp("2018-01-02")), px.index.get_loc(pd.Timestamp("2019-03-29"))
     maker = {"A daily": lambda m: TrendFollowing(50, 200, "daily"), "B monthly": lambda m: CrossSectionalMomentum()}[name]
-    classes = pd.concat([load_share_classes(), alpaca_fill.EXTRA_SHARE_CLASSES])
-    assert not changed_before(maker, px, mem, t=t, start_i=s, end_i=e, delisted=f.delisted, share_classes=classes)
+    delisted = filled.loc[filled["delisted"], "last_trade"]
+    assert filled.index.isin(px.columns).all() and px[filled.index].loc["2018"].notna().any().sum() > 50
+    assert not changed_before(maker, px, mem, t=t, start_i=s, end_i=e, delisted=delisted)

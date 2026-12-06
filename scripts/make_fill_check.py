@@ -21,17 +21,11 @@ import pandas as pd
 from momentum import data, metrics
 from momentum.backtest import Costs, run_backtest
 from momentum.config import CONFIG_DIR, load_config, period_range
-from momentum.market import MarketData, load_share_classes
+from momentum.market import MarketData
 from momentum.metrics import fmt_num, fmt_pct
 from momentum.portfolio import make_strategy
 
 STRATEGIES = {"A": "A: MA crossover (daily)", "B": "B: 12-1 momentum (monthly)"}
-
-
-def make_market(cfg: dict, adj_open: pd.DataFrame) -> MarketData:
-    sectors = pd.read_parquet(data.PROCESSED_DIR / "sectors.parquet").set_index("ticker")["sector"]
-    return MarketData(data.load_panel("adj_close"), data.load_panel("membership"), cfg["universe"]["min_history_days"],
-                      sectors=sectors, share_classes=load_share_classes(), adj_open=adj_open)
 
 
 def main() -> None:
@@ -44,8 +38,8 @@ def main() -> None:
     raw_open = adj_open * close / adj
     stale = (raw_open - close.shift(1)).abs().lt(0.005)  # open equal to the previous close, to the cent
     cautious = adj_open.mask(stale)
-    markets = {"next close": make_market(dev, adj_open), "next open": make_market(dev, adj_open),
-               "next open, cautious": make_market(dev, cautious)}
+    markets = {"next close": MarketData.from_processed(dev), "next open": MarketData.from_processed(dev),
+               "next open, cautious": MarketData.from_processed(dev, adj_open=cautious)}
 
     rows = []
     for cfg in (dev, final):

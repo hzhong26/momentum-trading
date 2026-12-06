@@ -1,6 +1,9 @@
-"""Phase 1, step 2: clean the raw downloads and run the data checks. No internet needed.
+"""Phase 1, step 2: clean the raw downloads and run the data checks.
 
     python scripts/build_data.py
+
+No internet needed once data/raw/alpaca/ holds the Alpaca prices for delisted members (EXP-024);
+the first run downloads them (keys in .env, see data.alpaca_keys).
 
 Writes:
   data/processed/   clean dates x tickers panels used by every backtest
@@ -13,7 +16,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from momentum import data, metrics, plots, universe
+from momentum import alpaca_fill, data, metrics, plots, universe
 from momentum.config import CONFIG_DIR, load_config
 
 
@@ -56,6 +59,16 @@ def main() -> None:
     overrides = universe.load_overrides()
     mat = universe.apply_overrides(mat_named, overrides)
 
+    # ---- members from 2016 on with no Yahoo prices (bought out or failed): prices from Alpaca (EXP-024)
+    fill = alpaca_fill.fill(mat, has_data, calendar, d["final_end"])
+    for k in ("adj_close", "close", "volume", "open"):
+        panels[k] = pd.concat([panels[k], fill.panels[k]], axis=1).sort_index(axis=1)
+    adj, close, volume = panels["adj_close"], panels["close"], panels["volume"]
+    filled = pd.DataFrame({"last_trade": fill.last_trade, "delisted": fill.last_trade.index.isin(fill.delisted.index)})
+    filled.index.name = "ticker"
+    print(f"Alpaca: {len(fill.missing)} delisted members filled from {data.ALPACA_FIRST_DAY}, "
+          f"{int(filled['delisted'].sum())} delisting events")
+
     # ---- coverage: share of the real index (after renames) we have usable prices for
     true_members = mat_named.sum(axis=1)
     usable = (mat & adj.reindex(columns=mat.columns).notna()).sum(axis=1)
@@ -69,13 +82,16 @@ def main() -> None:
     sectors = pd.read_csv(sector_path) if sector_path.exists() else pd.DataFrame(columns=["ticker", "sector"])
     sector_fix = pd.read_csv(CONFIG_DIR / "sector_overrides.csv").set_index("ticker")["sector"]
     sectors["sector"] = sectors["ticker"].map(sector_fix).fillna(sectors["sector"])
+    new = sector_fix[~sector_fix.index.isin(sectors["ticker"])]  # e.g. the Alpaca-filled tickers: no Yahoo profile
+    sectors = pd.concat([sectors, pd.DataFrame({"ticker": new.index, "sector": new.to_numpy()})], ignore_index=True)
 
     # ---- save processed data
     adj_open = data.adjusted_open(panels["open"], adj, close)  # engine only, for the next-open fill check
     for name, df in {"adj_close": adj, "close": close, "volume": volume, "adj_open": adj_open,
-                     "membership": mat, "benchmarks": bench, "risk_free": rf}.items():
+                     "membership": mat, "benchmarks": bench, "risk_free": rf, "alpaca_filled": filled}.items():
         data.save_panel(df, name)
-    today_mat = pd.DataFrame(True, index=calendar, columns=sorted(set(today["ticker"]) & set(has_data)))
+    priced = adj.columns[adj.notna().any()]
+    today_mat = pd.DataFrame(True, index=calendar, columns=sorted(set(today["ticker"]) & set(priced)))
     data.save_panel(today_mat, "membership_today")
     if not sectors.empty:
         sectors.to_parquet(data.PROCESSED_DIR / "sectors.parquet", index=False)
@@ -117,10 +133,10 @@ def main() -> None:
     # ---- coverage chart and table
     cov_plot = cov.loc[start:]
     plots.line_chart(
-        {"Share of S&P 500 members with Yahoo price data": cov_plot["pct_covered"] * 100},
+        {"Share of S&P 500 members with price data": cov_plot["pct_covered"] * 100},
         name="coverage",
         title="Share of the real S&P 500 we have price data for",
-        subtitle="Members that were later bought out or went bankrupt have no Yahoo data",
+        subtitle="Yahoo Finance, plus Alpaca for members bought out or delisted from 2016 on",
         yfmt="{x:,.0f}%", end_fmt="{:,.1f}%", ylim=(50, 100), area=True,
     )
     yearly = cov.groupby(cov.index.year).first()
@@ -139,20 +155,29 @@ def main() -> None:
     metrics.write_table(flags, "data_flags")
     after = after_log.assign(date=after_log["date"].dt.date)
     metrics.write_table(after, "membership_changes_after_list")
-    big = quality["big_moves"]
+    fq = fill.quality
+    big = pd.concat([quality["big_moves"].assign(source="Yahoo"), fq["big_moves"].assign(source="Alpaca")], ignore_index=True)
     big["member_that_day"] = [bool(mat.at[dd, t]) if t in mat.columns else False for dd, t in zip(big["date"], big["ticker"])]
     metrics.write_table(big.assign(date=big["date"].dt.date), "big_moves")
-    fixes = quality["adjustment_fixes"]
+    fixes = pd.concat([quality["adjustment_fixes"].assign(source="Yahoo"),
+                       fq["adjustment_fixes"].assign(source="Alpaca (vs. raw close)")], ignore_index=True)
     metrics.write_table(fixes.assign(date=fixes["date"].dt.date), "adjustment_fixes")
 
     # ---- data-quality summary
     ever = set(mat_raw.columns)
+    since_2010 = mat.columns[mat.loc[start:].any()]
+    gap_2010 = [t for t in since_2010 if t not in has_data]
+    still_missing = [t for t in gap_2010 if t not in fill.missing]
     summary = [
         ("Trading days", f"{len(calendar):,} ({calendar[0].date()} to {calendar[-1].date()})"),
         ("Historical list last date (then rebuilt from Wikipedia)", str(list_end.date())),
         ("Tickers ever in the index since 2008", f"{len(ever):,}"),
         ("  with Yahoo price data", f"{len(ever - no_data):,}"),
         ("  with no Yahoo data (bought out / bankrupt / renamed)", f"{len(no_data):,}"),
+        ("Members since 2010 with no Yahoo prices (after renames and removals)", f"{len(gap_2010):,}"),
+        ("  filled from Alpaca, prices from 2016-01-04 (members from 2016 on)", f"{len(fill.missing):,}"),
+        ("  still without prices (left the index before 2016)", f"{len(still_missing):,}"),
+        ("Alpaca-filled stocks that stopped trading (paid out at their last price)", f"{len(fill.delisted):,}"),
         ("Renamed tickers mapped (config/ticker_renames.csv)", f"{len(renames):,}"),
         ("Rename candidates found (for manual review)", f"{len(candidates):,}"),
         ("Spells flagged: data starts partway through (reviewed by hand)", f"{int((flags['check'] == universe.MID_SPELL).sum()):,}"),
@@ -165,8 +190,9 @@ def main() -> None:
         ("Share of members with price data, last day", f"{cov['pct_covered'].iloc[-1]:.1%}"),
         ("Duplicate price rows removed", f"{quality['duplicate_rows_removed']:,}"),
         ("Zero/negative prices blanked", f"{quality['nonpositive_prices_blanked']:,}"),
-        ("Daily moves larger than ±50% (flagged, kept)", f"{quality['daily_moves_over_50pct']:,}"),
-        ("Broken spin-off/dividend adjustments repaired (set to 0% that day)", f"{len(quality['adjustment_fixes']):,}"),
+        ("Daily moves larger than ±50% (flagged, kept)", f"{quality['daily_moves_over_50pct'] + fq['daily_moves_over_50pct']:,}"),
+        ("Broken spin-off/dividend adjustments repaired (set to 0% that day)",
+         f"{len(fixes):,} ({len(quality['adjustment_fixes'])} Yahoo, {len(fq['adjustment_fixes'])} Alpaca)"),
         ("Risk-free rate", "FRED 3-month T-bill, all days (Ken French's daily RF is rounded to 0.01%/day)"),
         ("Risk-free rate, average 2010–2021 / 2022–2026", f"{rf['rf'].loc[start:pd.Timestamp(d['dev_end'])].mean() * 252:.2%} / {rf['rf'].loc[pd.Timestamp(d['final_start']):].mean() * 252:.2%} a year"),
         ("Momentum factor (UMD) available through", str(rf["mom"].last_valid_index().date())),

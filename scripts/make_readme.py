@@ -102,9 +102,9 @@ I also ran B checked daily (with and without a buffer), B ranked within each sec
 ## Data
 
 - **Universe:** the S&P 500 as it was on each day, from the [fja05680/sp500](https://github.com/fja05680/sp500) membership history, extended to November {fy1} from Wikipedia's current list. Using today's list would only include companies that survived and grew.
-- **Prices and sectors:** Yahoo Finance. **Risk-free rate:** 3-month Treasury bills (FRED). **Academic momentum factor:** Ken French Data Library.
-- **Survivorship bias, measured.** Yahoo has no prices for {dq["  with no Yahoo data (bought out / bankrupt / renamed)"]} of the {dq["Tickers ever in the index since 2008"]} tickers in the index since 2008 (bought out or bankrupt). Compared with RSP, a real equal-weight S&P 500 fund, an equal-weight portfolio of today's list overstates returns by {pct(today_gap, False)} a year; my historical list by {pct(hist_gap, False)}, mostly before 2018.
-- **Cleaning:** {dq["Renamed tickers mapped (config/ticker_renames.csv)"]} renamed tickers mapped by hand (FB → META), {dq["Membership spells removed after review (config/membership_overrides.csv)"]} reused-ticker price series removed, {dq["Broken spin-off/dividend adjustments repaired (set to 0% that day)"]} broken Yahoo spin-off adjustments repaired, one share class per company.
+- **Prices and sectors:** Yahoo Finance, plus [Alpaca](https://alpaca.markets/data) for members that were bought out or delisted from 2016 on (Yahoo deletes their history; their sectors are set by hand). **Risk-free rate:** 3-month Treasury bills (FRED). **Academic momentum factor:** Ken French Data Library.
+- **Survivorship bias, measured.** Yahoo has no prices for {dq["  with no Yahoo data (bought out / bankrupt / renamed)"]} of the {dq["Tickers ever in the index since 2008"]} tickers in the index since 2008 (bought out or bankrupt). Alpaca fills in {dq["  filled from Alpaca, prices from 2016-01-04 (members from 2016 on)"]} of them from 2016 on; a stock that stops trading is paid out at its last price. Compared with RSP, a real equal-weight S&P 500 fund, an equal-weight portfolio of today's list overstates returns by {pct(today_gap, False)} a year; my historical list by {pct(hist_gap, False)}, mostly before 2016.
+- **Cleaning:** {dq["Renamed tickers mapped (config/ticker_renames.csv)"]} renamed tickers mapped by hand (FB → META), {dq["Membership spells removed after review (config/membership_overrides.csv)"]} reused-ticker price series removed, {dq["Broken spin-off/dividend adjustments repaired (set to 0% that day)"]} broken spin-off adjustments repaired, one share class per company.
 
 ![Survivorship check](results/figures/survivorship_check.png)
 
@@ -149,8 +149,8 @@ Strategy B was compared with Ken French's momentum factor (UMD), built from all 
 
 ## Limitations
 
-- {dq["  with no Yahoo data (bought out / bankrupt / renamed)"]} former index members have no prices; the leftover bias is about {pct(hist_gap, False)} a year in equal-weight returns, mostly before 2018.
-- Borrow costs are an assumption (1% a year for every stock). Sector labels are Yahoo's current labels.
+- {dq["  still without prices (left the index before 2016)"]} members since 2010 have no prices, all of them gone from the index before 2016, when Alpaca's history starts; the leftover bias is about {pct(hist_gap, False)} a year in equal-weight returns, mostly before 2016.
+- Borrow costs are an assumption (1% a year for every stock). Sector labels are Yahoo's current labels (set by hand for the delisted stocks filled in from Alpaca).
 - One universe, a 12-year development period and a 5-year final test. Neither window can separate strategies whose Sharpe ratios differ by a few tenths.
 - Yahoo's data has errors. The ones I found are fixed and logged; others may remain.
 

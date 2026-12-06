@@ -1,298 +1,300 @@
-| date | ticker | return | member_that_day |
-|---|---|---|---|
-| 2008-01-22 | CPWR | -0.6000 | False |
-| 2008-02-25 | TTWO | 0.5490 | False |
-| 2008-03-05 | EP | 0.5625 | False |
-| 2008-06-10 | CPWR | -0.5333 | False |
-| 2008-06-17 | CPWR | 0.6667 | False |
-| 2008-07-03 | CPWR | 0.6000 | False |
-| 2008-07-17 | EP | 0.5000 | False |
-| 2008-07-22 | AAL | 0.5874 | False |
-| 2008-07-22 | UAL | 0.6854 | False |
-| 2008-09-04 | EP | 0.5000 | False |
-| 2008-09-08 | FMCC | -0.8275 | True |
-| 2008-09-08 | FNMA | -0.8963 | True |
-| 2008-09-15 | AIG | -0.6079 | True |
-| 2008-09-18 | MTG | 0.7463 | True |
-| 2008-09-19 | FMCC | 0.6667 | False |
-| 2008-09-19 | GNW | 0.6667 | True |
-| 2008-09-22 | FMCC | 0.5455 | False |
-| 2008-09-23 | FMCC | 0.5529 | False |
-| 2008-09-23 | FNMA | 0.6582 | False |
-| 2008-09-30 | GNW | 0.7220 | True |
-| 2008-10-13 | GNW | 0.8057 | True |
-| 2008-10-13 | MS | 0.8698 | True |
-| 2008-10-14 | HBAN | 0.5007 | True |
-| 2008-10-14 | KEY | 0.5425 | True |
-| 2008-10-29 | LVS | 0.8000 | False |
-| 2008-10-30 | HIG | -0.5156 | True |
-| 2008-10-31 | MTG | 0.6100 | False |
-| 2008-11-03 | HIG | 0.5775 | True |
-| 2008-11-11 | GNW | -0.5441 | True |
-| 2008-11-13 | GNW | 0.5300 | True |
-| 2008-11-24 | C | 0.5782 | True |
-| 2008-11-24 | GNW | 0.8889 | True |
-| 2008-11-26 | FNMA | 0.5106 | False |
-| 2008-11-28 | FNMA | 0.6338 | False |
-| 2008-12-02 | BC | 0.5174 | False |
-| 2008-12-04 | DXCM | 0.5025 | False |
-| 2008-12-05 | HIG | 1.0236 | True |
-| 2009-01-09 | EP | 0.6667 | False |
-| 2009-01-12 | CPWR | 1.5000 | False |
-| 2009-01-16 | CPWR | 0.6667 | False |
-| 2009-01-16 | EP | 0.5909 | False |
-| 2009-01-20 | STT | -0.5904 | True |
-| 2009-02-06 | FITB | 0.6037 | True |
-| 2009-02-25 | EP | 0.6000 | False |
-| 2009-03-16 | AIG | 0.6600 | True |
-| 2009-03-25 | CBRE | 0.6400 | True |
-| 2009-04-08 | CPWR | 0.6667 | False |
-| 2009-04-16 | UIS | 0.6901 | False |
-| 2009-05-07 | EP | 0.7000 | False |
-| 2009-05-08 | FITB | 0.5869 | True |
-| 2009-08-05 | AIG | 0.6272 | True |
-| 2009-08-10 | FMCC | 1.2838 | False |
-| 2009-08-10 | FNMA | 0.5152 | False |
-| 2009-08-19 | CPWR | 0.6667 | False |
-| 2010-04-15 | CPWR | -0.8000 | False |
-| 2010-05-05 | CPWR | 2.0000 | False |
-| 2010-06-09 | EP | 0.6000 | False |
-| 2010-06-15 | CPWR | 2.0000 | False |
-| 2010-06-18 | CPWR | -0.5560 | False |
-| 2010-06-21 | CPWR | 1.7027 | False |
-| 2010-06-30 | CPWR | -0.5000 | False |
-| 2010-08-16 | CPWR | 0.8333 | False |
-| 2010-09-03 | CPWR | 0.6667 | False |
-| 2010-10-07 | CPWR | 1.7500 | False |
-| 2010-11-18 | CPWR | 0.6667 | False |
-| 2010-11-23 | EP | 0.6000 | False |
-| 2010-12-10 | THC | 0.5501 | True |
-| 2010-12-16 | EP | 0.9730 | False |
-| 2011-01-06 | EP | 0.8333 | False |
-| 2011-01-13 | CPWR | 1.0000 | False |
-| 2011-05-23 | CPWR | -0.9000 | False |
-| 2011-06-03 | CPWR | 3.7619 | False |
-| 2011-08-16 | CPWR | 3.0000 | False |
-| 2011-09-07 | CPWR | -0.7500 | False |
-| 2011-10-18 | EP | 0.6000 | False |
-| 2011-12-23 | CPWR | 1.0000 | False |
-| 2012-03-05 | EP | 0.5000 | False |
-| 2012-05-07 | VRTX | 0.5536 | False |
-| 2012-05-09 | EP | 0.8333 | False |
-| 2012-05-25 | EP | 0.5000 | False |
-| 2012-07-23 | CPWR | 3.5455 | False |
-| 2012-08-02 | MTG | -0.6408 | False |
-| 2012-10-17 | CPWR | 1.0000 | False |
-| 2012-12-12 | EP | 0.8000 | False |
-| 2013-03-20 | FMCC | 0.5429 | False |
-| 2013-03-25 | EP | 0.5385 | False |
-| 2013-04-19 | VRTX | 0.6191 | False |
-| 2013-06-19 | CPWR | -0.5000 | False |
-| 2013-07-03 | EP | 0.5000 | False |
-| 2013-07-08 | EP | 0.5000 | False |
-| 2013-07-10 | EP | 0.5000 | False |
-| 2014-02-10 | EP | 2.6000 | False |
-| 2014-03-07 | EP | 4.0909 | False |
-| 2014-03-10 | EP | -0.5982 | False |
-| 2014-03-11 | EP | 0.5556 | False |
-| 2014-04-04 | EP | 0.5556 | False |
-| 2015-02-13 | CPWR | 2.0000 | False |
-| 2015-04-13 | BLDR | 0.6768 | False |
-| 2015-05-26 | CPWR | 0.6061 | False |
-| 2015-05-27 | CPWR | -0.6226 | False |
-| 2015-05-28 | CPWR | 0.6667 | False |
-| 2015-06-26 | CPWR | 0.6667 | False |
-| 2015-07-24 | EP | 0.5385 | False |
-| 2016-01-28 | CPWR | 0.6667 | False |
-| 2016-04-22 | AMD | 0.5229 | False |
-| 2016-04-28 | MI | 0.5323 | False |
-| 2016-05-10 | EP | 0.7000 | False |
-| 2016-05-31 | EP | 0.5867 | False |
-| 2016-12-21 | CPWR | -0.6429 | False |
-| 2016-12-23 | CPWR | -0.5900 | False |
-| 2016-12-28 | CPWR | 0.7073 | False |
-| 2016-12-28 | EP | 0.6250 | False |
-| 2017-01-27 | CPWR | 0.6667 | False |
-| 2017-02-23 | CPWR | 0.6723 | False |
-| 2017-03-06 | CPWR | 1.4000 | False |
-| 2017-06-05 | CPWR | 1.0417 | False |
-| 2017-06-06 | CPWR | -0.7551 | False |
-| 2017-06-07 | CPWR | 1.6667 | False |
-| 2017-07-18 | CPWR | -0.5200 | False |
-| 2017-07-20 | CPWR | 0.5500 | False |
-| 2017-09-06 | EP | 2.0000 | False |
-| 2017-09-22 | CPWR | -0.6000 | False |
-| 2017-09-27 | CPWR | 1.4000 | False |
-| 2017-10-02 | CPWR | 0.6667 | False |
-| 2017-11-20 | CPWR | -0.8667 | False |
-| 2017-11-22 | CPWR | 0.7641 | False |
-| 2017-11-24 | CPWR | 1.8339 | False |
-| 2018-01-09 | EP | 0.7313 | False |
-| 2018-02-14 | FOSL | 0.8772 | False |
-| 2018-04-27 | EP | 0.5385 | False |
-| 2018-05-17 | EP | 0.9231 | False |
-| 2018-05-22 | EP | -0.5600 | False |
-| 2018-05-24 | EP | 1.2727 | False |
-| 2018-06-05 | EP | -0.5600 | False |
-| 2018-06-25 | EP | 0.7857 | False |
-| 2018-08-23 | EP | 0.6875 | False |
-| 2018-11-26 | EP | 0.6000 | False |
-| 2018-12-07 | EP | 0.6667 | False |
-| 2018-12-21 | EP | 1.0000 | False |
-| 2019-01-14 | PCG | -0.5236 | True |
-| 2019-01-24 | PCG | 0.7459 | False |
-| 2019-02-06 | EP | 0.6500 | False |
-| 2019-04-03 | EP | 0.6550 | False |
-| 2019-04-12 | EP | 0.6892 | False |
-| 2019-07-30 | EP | 0.6975 | False |
-| 2019-09-05 | EP | -0.5667 | False |
-| 2019-10-15 | CPWR | 0.5857 | False |
-| 2019-10-24 | CPWR | 0.5508 | False |
-| 2019-11-20 | CPWR | 0.6300 | False |
-| 2019-12-13 | EP | 0.5455 | False |
-| 2020-01-16 | CPWR | 0.7293 | False |
-| 2020-03-09 | APA | -0.5386 | True |
-| 2020-03-09 | OXY | -0.5201 | True |
-| 2020-03-09 | TRGP | -0.5291 | False |
-| 2020-03-19 | FLR | 0.7618 | False |
-| 2020-04-16 | EP | 0.9506 | False |
-| 2020-05-22 | CPWR | 0.6317 | False |
-| 2020-06-05 | NBR | 0.5109 | False |
-| 2020-06-05 | RIG | 0.5060 | False |
-| 2020-06-08 | FOSL | 0.5429 | False |
-| 2020-07-13 | EQ | 7.3072 | False |
-| 2020-08-03 | ADT | 0.5656 | False |
-| 2020-12-17 | MI | 0.7143 | False |
-| 2021-01-13 | GME | 0.5739 | False |
-| 2021-01-22 | GME | 0.5108 | False |
-| 2021-01-26 | GME | 0.9271 | False |
-| 2021-01-26 | PBI | 0.8101 | False |
-| 2021-01-27 | FOSL | 0.8704 | False |
-| 2021-01-27 | GME | 1.3484 | False |
-| 2021-01-29 | GME | 0.6787 | False |
-| 2021-02-02 | GME | -0.6000 | False |
-| 2021-02-05 | MI | 0.5381 | False |
-| 2021-02-24 | GME | 1.0394 | False |
-| 2021-03-15 | EP | 1.4200 | False |
-| 2021-03-15 | MI | 1.0513 | False |
-| 2021-03-17 | MI | 2.7730 | False |
-| 2021-03-22 | MI | 0.6509 | False |
-| 2021-03-25 | GME | 0.5269 | False |
-| 2021-08-04 | HOOD | 0.5041 | False |
-| 2021-08-25 | MI | 0.5639 | False |
-| 2022-02-04 | CPWR | 0.5208 | False |
-| 2022-03-14 | NKTR | -0.6087 | False |
-| 2022-04-01 | MI | 0.6178 | False |
-| 2022-05-20 | CPWR | 0.6250 | False |
-| 2022-05-26 | CPWR | 0.9770 | False |
-| 2022-11-29 | CPWR | 0.5077 | False |
-| 2023-06-08 | CVNA | 0.5602 | False |
-| 2023-08-07 | NKTR | 0.9245 | False |
-| 2023-08-09 | CPWR | -0.9740 | False |
-| 2023-08-10 | CPRI | 0.5574 | False |
-| 2023-08-17 | CPWR | 0.5000 | False |
-| 2023-09-15 | CPWR | 0.5000 | False |
-| 2023-09-18 | CPWR | 15.6667 | False |
-| 2023-09-27 | CPWR | -0.6345 | False |
-| 2023-09-28 | CPWR | 1.5472 | False |
-| 2023-10-02 | CPWR | -0.5500 | False |
-| 2023-10-06 | CPWR | 1.2222 | False |
-| 2023-11-02 | CPWR | 0.6250 | False |
-| 2023-11-27 | CPWR | 0.6375 | False |
-| 2023-12-08 | MBI | 0.8184 | False |
-| 2023-12-12 | CPWR | 0.5412 | False |
-| 2023-12-28 | CPWR | 0.5873 | False |
-| 2024-01-05 | CPWR | 0.6129 | False |
-| 2024-01-05 | PARA | 0.5482 | False |
-| 2024-02-06 | EQ | 0.5375 | False |
-| 2024-03-11 | STI | 1.2581 | False |
-| 2024-03-18 | STI | 0.5632 | False |
-| 2024-03-22 | CPWR | 0.8421 | False |
-| 2024-04-08 | CPWR | 0.5714 | False |
-| 2024-04-11 | GL | -0.5314 | True |
-| 2024-04-22 | CPWR | 0.6500 | False |
-| 2024-05-03 | MI | 0.5126 | False |
-| 2024-05-13 | GME | 0.7440 | False |
-| 2024-05-14 | GME | 0.6010 | False |
-| 2024-05-22 | CPWR | -0.6900 | False |
-| 2024-05-23 | CPWR | 2.5484 | False |
-| 2024-06-06 | CPWR | 0.8447 | False |
-| 2024-06-17 | CPWR | -0.6125 | False |
-| 2024-06-18 | CPWR | 0.7742 | False |
-| 2024-06-18 | STI | -0.6435 | False |
-| 2024-08-06 | LUMN | 0.9305 | False |
-| 2024-09-20 | PARA | 0.9757 | False |
-| 2024-09-24 | PARA | 0.9619 | False |
-| 2024-10-09 | PARA | 0.8188 | False |
-| 2024-11-06 | TE | 0.6667 | False |
-| 2024-11-15 | BE | 0.5919 | False |
-| 2024-11-15 | MI | -0.6667 | False |
-| 2024-12-02 | FOSL | 0.6096 | False |
-| 2024-12-27 | CPWR | -0.9889 | False |
-| 2024-12-27 | STI | 0.6851 | False |
-| 2025-01-17 | CPWR | 1.0000 | False |
-| 2025-01-24 | CPWR | 2.0000 | False |
-| 2025-01-29 | PARA | 0.5440 | False |
-| 2025-02-07 | CPWR | 2.3333 | False |
-| 2025-02-25 | CPWR | -0.7000 | False |
-| 2025-05-01 | CPWR | 1.5000 | False |
-| 2025-05-08 | STI | 0.6809 | False |
-| 2025-05-19 | CPWR | -0.8000 | False |
-| 2025-05-22 | AAP | 0.5704 | False |
-| 2025-05-22 | FNMA | 0.5060 | False |
-| 2025-06-10 | CPWR | 5.0000 | False |
-| 2025-06-11 | CPWR | -0.6667 | False |
-| 2025-06-17 | CPWR | 4.0000 | False |
-| 2025-06-24 | NKTR | 1.5629 | False |
-| 2025-07-09 | CPWR | -0.9000 | False |
-| 2025-07-17 | CPWR | 1.0000 | False |
-| 2025-08-01 | EQ | 0.8205 | False |
-| 2025-08-11 | EQ | 0.7800 | False |
-| 2025-08-26 | ECHO | 0.7025 | False |
-| 2025-09-03 | STI | 1.1372 | False |
-| 2025-09-09 | CPWR | 1.0000 | False |
-| 2025-09-25 | CPWR | 21.0000 | False |
-| 2025-09-26 | CPWR | 1.3636 | False |
-| 2025-09-29 | CPWR | -0.6923 | False |
-| 2025-10-13 | STI | 2.9390 | False |
-| 2025-10-22 | CPWR | -0.6250 | False |
-| 2025-10-28 | CPWR | -0.8333 | False |
-| 2025-10-29 | CPWR | 6.0000 | False |
-| 2025-10-31 | CPWR | 6.1429 | False |
-| 2025-11-19 | CPWR | -0.6377 | False |
-| 2025-12-09 | SBNY | 0.5595 | False |
-| 2025-12-10 | POM | -0.9077 | False |
-| 2025-12-19 | CPWR | 5.9231 | False |
-| 2025-12-29 | CPWR | 0.6095 | False |
-| 2026-01-07 | CPWR | 0.6000 | False |
-| 2026-01-29 | CPWR | 0.5833 | False |
-| 2026-02-10 | NKTR | 0.5107 | False |
-| 2026-02-27 | CPWR | 0.5085 | False |
-| 2026-03-09 | POM | 0.7371 | False |
-| 2026-03-10 | MI | -0.8297 | False |
-| 2026-03-30 | FNMA | 0.5123 | False |
-| 2026-05-08 | POM | -0.8588 | False |
-| 2026-05-11 | POM | 0.9733 | False |
-| 2026-05-18 | MI | 95.4286 | False |
-| 2026-06-04 | STI | 3.5060 | False |
-| 2026-06-05 | STI | 0.5729 | False |
-| 2026-08-06 | CPWR | 0.5098 | False |
-| 2026-08-14 | CPWR | 0.5098 | False |
-| 2026-08-19 | MRNA | 1.7697 | True |
-| 2026-08-19 | SBNY | -0.5625 | False |
-| 2026-08-21 | MI | -0.5851 | False |
-| 2026-09-22 | CPWR | 0.7391 | False |
-| 2026-09-25 | SBNY | 0.6667 | False |
-| 2026-10-01 | MI | -0.5903 | False |
-| 2026-10-05 | MI | 6.8300 | False |
-| 2026-10-06 | MI | -0.8243 | False |
-| 2026-10-21 | POM | 3.5263 | False |
-| 2026-11-03 | PARA | 0.6095 | False |
-| 2026-11-04 | PARA | -0.8827 | False |
-| 2026-11-09 | CPWR | 0.7037 | False |
-| 2026-11-10 | MI | 0.6545 | False |
-| 2026-11-13 | CPWR | 0.9167 | False |
-| 2026-11-16 | CPWR | -0.5435 | False |
-| 2026-11-23 | SBNY | -0.6000 | False |
-| 2026-11-24 | SBNY | 1.5000 | False |
-| 2026-11-27 | POM | 0.9379 | False |
+| date | ticker | return | source | member_that_day |
+|---|---|---|---|---|
+| 2008-01-22 | CPWR | -0.6000 | Yahoo | False |
+| 2008-02-25 | TTWO | 0.5490 | Yahoo | False |
+| 2008-03-05 | EP | 0.5625 | Yahoo | False |
+| 2008-06-10 | CPWR | -0.5333 | Yahoo | False |
+| 2008-06-17 | CPWR | 0.6667 | Yahoo | False |
+| 2008-07-03 | CPWR | 0.6000 | Yahoo | False |
+| 2008-07-17 | EP | 0.5000 | Yahoo | False |
+| 2008-07-22 | AAL | 0.5874 | Yahoo | False |
+| 2008-07-22 | UAL | 0.6854 | Yahoo | False |
+| 2008-09-04 | EP | 0.5000 | Yahoo | False |
+| 2008-09-08 | FMCC | -0.8275 | Yahoo | True |
+| 2008-09-08 | FNMA | -0.8963 | Yahoo | True |
+| 2008-09-15 | AIG | -0.6079 | Yahoo | True |
+| 2008-09-18 | MTG | 0.7463 | Yahoo | True |
+| 2008-09-19 | FMCC | 0.6667 | Yahoo | False |
+| 2008-09-19 | GNW | 0.6667 | Yahoo | True |
+| 2008-09-22 | FMCC | 0.5455 | Yahoo | False |
+| 2008-09-23 | FMCC | 0.5529 | Yahoo | False |
+| 2008-09-23 | FNMA | 0.6582 | Yahoo | False |
+| 2008-09-30 | GNW | 0.7220 | Yahoo | True |
+| 2008-10-13 | GNW | 0.8057 | Yahoo | True |
+| 2008-10-13 | MS | 0.8698 | Yahoo | True |
+| 2008-10-14 | HBAN | 0.5007 | Yahoo | True |
+| 2008-10-14 | KEY | 0.5425 | Yahoo | True |
+| 2008-10-29 | LVS | 0.8000 | Yahoo | False |
+| 2008-10-30 | HIG | -0.5156 | Yahoo | True |
+| 2008-10-31 | MTG | 0.6100 | Yahoo | False |
+| 2008-11-03 | HIG | 0.5775 | Yahoo | True |
+| 2008-11-11 | GNW | -0.5441 | Yahoo | True |
+| 2008-11-13 | GNW | 0.5300 | Yahoo | True |
+| 2008-11-24 | C | 0.5782 | Yahoo | True |
+| 2008-11-24 | GNW | 0.8889 | Yahoo | True |
+| 2008-11-26 | FNMA | 0.5106 | Yahoo | False |
+| 2008-11-28 | FNMA | 0.6338 | Yahoo | False |
+| 2008-12-02 | BC | 0.5174 | Yahoo | False |
+| 2008-12-04 | DXCM | 0.5025 | Yahoo | False |
+| 2008-12-05 | HIG | 1.0236 | Yahoo | True |
+| 2009-01-09 | EP | 0.6667 | Yahoo | False |
+| 2009-01-12 | CPWR | 1.5000 | Yahoo | False |
+| 2009-01-16 | CPWR | 0.6667 | Yahoo | False |
+| 2009-01-16 | EP | 0.5909 | Yahoo | False |
+| 2009-01-20 | STT | -0.5904 | Yahoo | True |
+| 2009-02-06 | FITB | 0.6037 | Yahoo | True |
+| 2009-02-25 | EP | 0.6000 | Yahoo | False |
+| 2009-03-16 | AIG | 0.6600 | Yahoo | True |
+| 2009-03-25 | CBRE | 0.6400 | Yahoo | True |
+| 2009-04-08 | CPWR | 0.6667 | Yahoo | False |
+| 2009-04-16 | UIS | 0.6901 | Yahoo | False |
+| 2009-05-07 | EP | 0.7000 | Yahoo | False |
+| 2009-05-08 | FITB | 0.5869 | Yahoo | True |
+| 2009-08-05 | AIG | 0.6272 | Yahoo | True |
+| 2009-08-10 | FMCC | 1.2838 | Yahoo | False |
+| 2009-08-10 | FNMA | 0.5152 | Yahoo | False |
+| 2009-08-19 | CPWR | 0.6667 | Yahoo | False |
+| 2010-04-15 | CPWR | -0.8000 | Yahoo | False |
+| 2010-05-05 | CPWR | 2.0000 | Yahoo | False |
+| 2010-06-09 | EP | 0.6000 | Yahoo | False |
+| 2010-06-15 | CPWR | 2.0000 | Yahoo | False |
+| 2010-06-18 | CPWR | -0.5560 | Yahoo | False |
+| 2010-06-21 | CPWR | 1.7027 | Yahoo | False |
+| 2010-06-30 | CPWR | -0.5000 | Yahoo | False |
+| 2010-08-16 | CPWR | 0.8333 | Yahoo | False |
+| 2010-09-03 | CPWR | 0.6667 | Yahoo | False |
+| 2010-10-07 | CPWR | 1.7500 | Yahoo | False |
+| 2010-11-18 | CPWR | 0.6667 | Yahoo | False |
+| 2010-11-23 | EP | 0.6000 | Yahoo | False |
+| 2010-12-10 | THC | 0.5501 | Yahoo | True |
+| 2010-12-16 | EP | 0.9730 | Yahoo | False |
+| 2011-01-06 | EP | 0.8333 | Yahoo | False |
+| 2011-01-13 | CPWR | 1.0000 | Yahoo | False |
+| 2011-05-23 | CPWR | -0.9000 | Yahoo | False |
+| 2011-06-03 | CPWR | 3.7619 | Yahoo | False |
+| 2011-08-16 | CPWR | 3.0000 | Yahoo | False |
+| 2011-09-07 | CPWR | -0.7500 | Yahoo | False |
+| 2011-10-18 | EP | 0.6000 | Yahoo | False |
+| 2011-12-23 | CPWR | 1.0000 | Yahoo | False |
+| 2012-03-05 | EP | 0.5000 | Yahoo | False |
+| 2012-05-07 | VRTX | 0.5536 | Yahoo | False |
+| 2012-05-09 | EP | 0.8333 | Yahoo | False |
+| 2012-05-25 | EP | 0.5000 | Yahoo | False |
+| 2012-07-23 | CPWR | 3.5455 | Yahoo | False |
+| 2012-08-02 | MTG | -0.6408 | Yahoo | False |
+| 2012-10-17 | CPWR | 1.0000 | Yahoo | False |
+| 2012-12-12 | EP | 0.8000 | Yahoo | False |
+| 2013-03-20 | FMCC | 0.5429 | Yahoo | False |
+| 2013-03-25 | EP | 0.5385 | Yahoo | False |
+| 2013-04-19 | VRTX | 0.6191 | Yahoo | False |
+| 2013-06-19 | CPWR | -0.5000 | Yahoo | False |
+| 2013-07-03 | EP | 0.5000 | Yahoo | False |
+| 2013-07-08 | EP | 0.5000 | Yahoo | False |
+| 2013-07-10 | EP | 0.5000 | Yahoo | False |
+| 2014-02-10 | EP | 2.6000 | Yahoo | False |
+| 2014-03-07 | EP | 4.0909 | Yahoo | False |
+| 2014-03-10 | EP | -0.5982 | Yahoo | False |
+| 2014-03-11 | EP | 0.5556 | Yahoo | False |
+| 2014-04-04 | EP | 0.5556 | Yahoo | False |
+| 2015-02-13 | CPWR | 2.0000 | Yahoo | False |
+| 2015-04-13 | BLDR | 0.6768 | Yahoo | False |
+| 2015-05-26 | CPWR | 0.6061 | Yahoo | False |
+| 2015-05-27 | CPWR | -0.6226 | Yahoo | False |
+| 2015-05-28 | CPWR | 0.6667 | Yahoo | False |
+| 2015-06-26 | CPWR | 0.6667 | Yahoo | False |
+| 2015-07-24 | EP | 0.5385 | Yahoo | False |
+| 2016-01-28 | CPWR | 0.6667 | Yahoo | False |
+| 2016-04-22 | AMD | 0.5229 | Yahoo | False |
+| 2016-04-28 | MI | 0.5323 | Yahoo | False |
+| 2016-05-10 | EP | 0.7000 | Yahoo | False |
+| 2016-05-31 | EP | 0.5867 | Yahoo | False |
+| 2016-12-21 | CPWR | -0.6429 | Yahoo | False |
+| 2016-12-23 | CPWR | -0.5900 | Yahoo | False |
+| 2016-12-28 | CPWR | 0.7073 | Yahoo | False |
+| 2016-12-28 | EP | 0.6250 | Yahoo | False |
+| 2017-01-27 | CPWR | 0.6667 | Yahoo | False |
+| 2017-02-23 | CPWR | 0.6723 | Yahoo | False |
+| 2017-03-06 | CPWR | 1.4000 | Yahoo | False |
+| 2017-06-05 | CPWR | 1.0417 | Yahoo | False |
+| 2017-06-06 | CPWR | -0.7551 | Yahoo | False |
+| 2017-06-07 | CPWR | 1.6667 | Yahoo | False |
+| 2017-07-18 | CPWR | -0.5200 | Yahoo | False |
+| 2017-07-20 | CPWR | 0.5500 | Yahoo | False |
+| 2017-09-06 | EP | 2.0000 | Yahoo | False |
+| 2017-09-22 | CPWR | -0.6000 | Yahoo | False |
+| 2017-09-27 | CPWR | 1.4000 | Yahoo | False |
+| 2017-10-02 | CPWR | 0.6667 | Yahoo | False |
+| 2017-11-20 | CPWR | -0.8667 | Yahoo | False |
+| 2017-11-22 | CPWR | 0.7641 | Yahoo | False |
+| 2017-11-24 | CPWR | 1.8339 | Yahoo | False |
+| 2018-01-09 | EP | 0.7313 | Yahoo | False |
+| 2018-02-14 | FOSL | 0.8772 | Yahoo | False |
+| 2018-04-27 | EP | 0.5385 | Yahoo | False |
+| 2018-05-17 | EP | 0.9231 | Yahoo | False |
+| 2018-05-22 | EP | -0.5600 | Yahoo | False |
+| 2018-05-24 | EP | 1.2727 | Yahoo | False |
+| 2018-06-05 | EP | -0.5600 | Yahoo | False |
+| 2018-06-25 | EP | 0.7857 | Yahoo | False |
+| 2018-08-23 | EP | 0.6875 | Yahoo | False |
+| 2018-11-26 | EP | 0.6000 | Yahoo | False |
+| 2018-12-07 | EP | 0.6667 | Yahoo | False |
+| 2018-12-21 | EP | 1.0000 | Yahoo | False |
+| 2019-01-14 | PCG | -0.5236 | Yahoo | True |
+| 2019-01-24 | PCG | 0.7459 | Yahoo | False |
+| 2019-02-06 | EP | 0.6500 | Yahoo | False |
+| 2019-04-03 | EP | 0.6550 | Yahoo | False |
+| 2019-04-12 | EP | 0.6892 | Yahoo | False |
+| 2019-07-30 | EP | 0.6975 | Yahoo | False |
+| 2019-09-05 | EP | -0.5667 | Yahoo | False |
+| 2019-10-15 | CPWR | 0.5857 | Yahoo | False |
+| 2019-10-24 | CPWR | 0.5508 | Yahoo | False |
+| 2019-11-20 | CPWR | 0.6300 | Yahoo | False |
+| 2019-12-13 | EP | 0.5455 | Yahoo | False |
+| 2020-01-16 | CPWR | 0.7293 | Yahoo | False |
+| 2020-03-09 | APA | -0.5386 | Yahoo | True |
+| 2020-03-09 | OXY | -0.5201 | Yahoo | True |
+| 2020-03-09 | TRGP | -0.5291 | Yahoo | False |
+| 2020-03-19 | FLR | 0.7618 | Yahoo | False |
+| 2020-04-16 | EP | 0.9506 | Yahoo | False |
+| 2020-05-22 | CPWR | 0.6317 | Yahoo | False |
+| 2020-06-05 | NBR | 0.5109 | Yahoo | False |
+| 2020-06-05 | RIG | 0.5060 | Yahoo | False |
+| 2020-06-08 | FOSL | 0.5429 | Yahoo | False |
+| 2020-07-13 | EQ | 7.3072 | Yahoo | False |
+| 2020-08-03 | ADT | 0.5656 | Yahoo | False |
+| 2020-12-17 | MI | 0.7143 | Yahoo | False |
+| 2021-01-13 | GME | 0.5739 | Yahoo | False |
+| 2021-01-22 | GME | 0.5108 | Yahoo | False |
+| 2021-01-26 | GME | 0.9271 | Yahoo | False |
+| 2021-01-26 | PBI | 0.8101 | Yahoo | False |
+| 2021-01-27 | FOSL | 0.8704 | Yahoo | False |
+| 2021-01-27 | GME | 1.3484 | Yahoo | False |
+| 2021-01-29 | GME | 0.6787 | Yahoo | False |
+| 2021-02-02 | GME | -0.6000 | Yahoo | False |
+| 2021-02-05 | MI | 0.5381 | Yahoo | False |
+| 2021-02-24 | GME | 1.0394 | Yahoo | False |
+| 2021-03-15 | EP | 1.4200 | Yahoo | False |
+| 2021-03-15 | MI | 1.0513 | Yahoo | False |
+| 2021-03-17 | MI | 2.7730 | Yahoo | False |
+| 2021-03-22 | MI | 0.6509 | Yahoo | False |
+| 2021-03-25 | GME | 0.5269 | Yahoo | False |
+| 2021-08-04 | HOOD | 0.5041 | Yahoo | False |
+| 2021-08-25 | MI | 0.5639 | Yahoo | False |
+| 2022-02-04 | CPWR | 0.5208 | Yahoo | False |
+| 2022-03-14 | NKTR | -0.6087 | Yahoo | False |
+| 2022-04-01 | MI | 0.6178 | Yahoo | False |
+| 2022-05-20 | CPWR | 0.6250 | Yahoo | False |
+| 2022-05-26 | CPWR | 0.9770 | Yahoo | False |
+| 2022-11-29 | CPWR | 0.5077 | Yahoo | False |
+| 2023-06-08 | CVNA | 0.5602 | Yahoo | False |
+| 2023-08-07 | NKTR | 0.9245 | Yahoo | False |
+| 2023-08-09 | CPWR | -0.9740 | Yahoo | False |
+| 2023-08-10 | CPRI | 0.5574 | Yahoo | False |
+| 2023-08-17 | CPWR | 0.5000 | Yahoo | False |
+| 2023-09-15 | CPWR | 0.5000 | Yahoo | False |
+| 2023-09-18 | CPWR | 15.6667 | Yahoo | False |
+| 2023-09-27 | CPWR | -0.6345 | Yahoo | False |
+| 2023-09-28 | CPWR | 1.5472 | Yahoo | False |
+| 2023-10-02 | CPWR | -0.5500 | Yahoo | False |
+| 2023-10-06 | CPWR | 1.2222 | Yahoo | False |
+| 2023-11-02 | CPWR | 0.6250 | Yahoo | False |
+| 2023-11-27 | CPWR | 0.6375 | Yahoo | False |
+| 2023-12-08 | MBI | 0.8184 | Yahoo | False |
+| 2023-12-12 | CPWR | 0.5412 | Yahoo | False |
+| 2023-12-28 | CPWR | 0.5873 | Yahoo | False |
+| 2024-01-05 | CPWR | 0.6129 | Yahoo | False |
+| 2024-01-05 | PARA | 0.5482 | Yahoo | False |
+| 2024-02-06 | EQ | 0.5375 | Yahoo | False |
+| 2024-03-11 | STI | 1.2581 | Yahoo | False |
+| 2024-03-18 | STI | 0.5632 | Yahoo | False |
+| 2024-03-22 | CPWR | 0.8421 | Yahoo | False |
+| 2024-04-08 | CPWR | 0.5714 | Yahoo | False |
+| 2024-04-11 | GL | -0.5314 | Yahoo | True |
+| 2024-04-22 | CPWR | 0.6500 | Yahoo | False |
+| 2024-05-03 | MI | 0.5126 | Yahoo | False |
+| 2024-05-13 | GME | 0.7440 | Yahoo | False |
+| 2024-05-14 | GME | 0.6010 | Yahoo | False |
+| 2024-05-22 | CPWR | -0.6900 | Yahoo | False |
+| 2024-05-23 | CPWR | 2.5484 | Yahoo | False |
+| 2024-06-06 | CPWR | 0.8447 | Yahoo | False |
+| 2024-06-17 | CPWR | -0.6125 | Yahoo | False |
+| 2024-06-18 | CPWR | 0.7742 | Yahoo | False |
+| 2024-06-18 | STI | -0.6435 | Yahoo | False |
+| 2024-08-06 | LUMN | 0.9305 | Yahoo | False |
+| 2024-09-20 | PARA | 0.9757 | Yahoo | False |
+| 2024-09-24 | PARA | 0.9619 | Yahoo | False |
+| 2024-10-09 | PARA | 0.8188 | Yahoo | False |
+| 2024-11-06 | TE | 0.6667 | Yahoo | False |
+| 2024-11-15 | BE | 0.5919 | Yahoo | False |
+| 2024-11-15 | MI | -0.6667 | Yahoo | False |
+| 2024-12-02 | FOSL | 0.6096 | Yahoo | False |
+| 2024-12-27 | CPWR | -0.9889 | Yahoo | False |
+| 2024-12-27 | STI | 0.6851 | Yahoo | False |
+| 2025-01-17 | CPWR | 1.0000 | Yahoo | False |
+| 2025-01-24 | CPWR | 2.0000 | Yahoo | False |
+| 2025-01-29 | PARA | 0.5440 | Yahoo | False |
+| 2025-02-07 | CPWR | 2.3333 | Yahoo | False |
+| 2025-02-25 | CPWR | -0.7000 | Yahoo | False |
+| 2025-05-01 | CPWR | 1.5000 | Yahoo | False |
+| 2025-05-08 | STI | 0.6809 | Yahoo | False |
+| 2025-05-19 | CPWR | -0.8000 | Yahoo | False |
+| 2025-05-22 | AAP | 0.5704 | Yahoo | False |
+| 2025-05-22 | FNMA | 0.5060 | Yahoo | False |
+| 2025-06-10 | CPWR | 5.0000 | Yahoo | False |
+| 2025-06-11 | CPWR | -0.6667 | Yahoo | False |
+| 2025-06-17 | CPWR | 4.0000 | Yahoo | False |
+| 2025-06-24 | NKTR | 1.5629 | Yahoo | False |
+| 2025-07-09 | CPWR | -0.9000 | Yahoo | False |
+| 2025-07-17 | CPWR | 1.0000 | Yahoo | False |
+| 2025-08-01 | EQ | 0.8205 | Yahoo | False |
+| 2025-08-11 | EQ | 0.7800 | Yahoo | False |
+| 2025-08-26 | ECHO | 0.7025 | Yahoo | False |
+| 2025-09-03 | STI | 1.1372 | Yahoo | False |
+| 2025-09-09 | CPWR | 1.0000 | Yahoo | False |
+| 2025-09-25 | CPWR | 21.0000 | Yahoo | False |
+| 2025-09-26 | CPWR | 1.3636 | Yahoo | False |
+| 2025-09-29 | CPWR | -0.6923 | Yahoo | False |
+| 2025-10-13 | STI | 2.9390 | Yahoo | False |
+| 2025-10-22 | CPWR | -0.6250 | Yahoo | False |
+| 2025-10-28 | CPWR | -0.8333 | Yahoo | False |
+| 2025-10-29 | CPWR | 6.0000 | Yahoo | False |
+| 2025-10-31 | CPWR | 6.1429 | Yahoo | False |
+| 2025-11-19 | CPWR | -0.6377 | Yahoo | False |
+| 2025-12-09 | SBNY | 0.5595 | Yahoo | False |
+| 2025-12-10 | POM | -0.9077 | Yahoo | False |
+| 2025-12-19 | CPWR | 5.9231 | Yahoo | False |
+| 2025-12-29 | CPWR | 0.6095 | Yahoo | False |
+| 2026-01-07 | CPWR | 0.6000 | Yahoo | False |
+| 2026-01-29 | CPWR | 0.5833 | Yahoo | False |
+| 2026-02-10 | NKTR | 0.5107 | Yahoo | False |
+| 2026-02-27 | CPWR | 0.5085 | Yahoo | False |
+| 2026-03-09 | POM | 0.7371 | Yahoo | False |
+| 2026-03-10 | MI | -0.8297 | Yahoo | False |
+| 2026-03-30 | FNMA | 0.5123 | Yahoo | False |
+| 2026-05-08 | POM | -0.8588 | Yahoo | False |
+| 2026-05-11 | POM | 0.9733 | Yahoo | False |
+| 2026-05-18 | MI | 95.4286 | Yahoo | False |
+| 2026-06-04 | STI | 3.5060 | Yahoo | False |
+| 2026-06-05 | STI | 0.5729 | Yahoo | False |
+| 2026-08-06 | CPWR | 0.5098 | Yahoo | False |
+| 2026-08-14 | CPWR | 0.5098 | Yahoo | False |
+| 2026-08-19 | MRNA | 1.7697 | Yahoo | True |
+| 2026-08-19 | SBNY | -0.5625 | Yahoo | False |
+| 2026-08-21 | MI | -0.5851 | Yahoo | False |
+| 2026-09-22 | CPWR | 0.7391 | Yahoo | False |
+| 2026-09-25 | SBNY | 0.6667 | Yahoo | False |
+| 2026-10-01 | MI | -0.5903 | Yahoo | False |
+| 2026-10-05 | MI | 6.8300 | Yahoo | False |
+| 2026-10-06 | MI | -0.8243 | Yahoo | False |
+| 2026-10-21 | POM | 3.5263 | Yahoo | False |
+| 2026-11-03 | PARA | 0.6095 | Yahoo | False |
+| 2026-11-04 | PARA | -0.8827 | Yahoo | False |
+| 2026-11-09 | CPWR | 0.7037 | Yahoo | False |
+| 2026-11-10 | MI | 0.6545 | Yahoo | False |
+| 2026-11-13 | CPWR | 0.9167 | Yahoo | False |
+| 2026-11-16 | CPWR | -0.5435 | Yahoo | False |
+| 2026-11-23 | SBNY | -0.6000 | Yahoo | False |
+| 2026-11-24 | SBNY | 1.5000 | Yahoo | False |
+| 2026-11-27 | POM | 0.9379 | Yahoo | False |
+| 2023-03-09 | SIVB | -0.6041 | Alpaca | True |
+| 2023-03-13 | FRC | -0.6183 | Alpaca | True |

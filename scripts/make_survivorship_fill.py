@@ -1,18 +1,19 @@
 """EXP-023: fill in delisted former members from Alpaca and rerun with and without them.
 
-    python scripts/make_survivorship_fill.py [--refresh]
+    python scripts/make_survivorship_fill.py
 
 Yahoo has no prices for 179 tickers that were index members during 2010-2026 (bought out or
 bankrupt). Alpaca has daily prices for every stock, delisted ones included, but only from
 2016-01-04. This adds Alpaca's prices for the 100 missing tickers that were members from 2016 on
-(momentum.alpaca_fill), cleaned with the same checks and repairs as the Yahoo data, and reruns
+(momentum.alpaca_fill, part of build_data.py since EXP-024), cleaned with the same checks and repairs
+as the Yahoo data, and reruns
 A, B, long-only and the equal-weight universe with and without them. A stock needs a year of
 prices before a strategy can pick it, so the filled stocks are usable from 2016-12-30: the
 2022-2026 final test is filled completely, 2010-2021 only from 2017. A filled stock that stops
 trading (a buyout) is paid out in cash at its last price the day after, as a real account would be.
 
-The first run downloads from Alpaca (keys in .env, see data.alpaca_keys) into data/raw/alpaca/;
-later runs use that copy. A sensitivity check only: the published results keep using Yahoo alone.
+Since EXP-024 the filled data is the main data; "Yahoo only" leaves the filled tickers out, which
+reproduces every result published before EXP-024.
 Writes results/tables/survivorship_fill and survivorship_fill_rsp.
 """
 
@@ -22,10 +23,10 @@ import argparse
 
 import pandas as pd
 
-from momentum import alpaca_fill, data, metrics, universe
+from momentum import data, metrics, universe
 from momentum.backtest import Costs, run_backtest
 from momentum.config import CONFIG_DIR, load_config, period_range
-from momentum.market import MarketData, load_share_classes
+from momentum.market import MarketData
 from momentum.metrics import fmt_num, fmt_pct
 from momentum.portfolio import make_strategy
 
@@ -45,25 +46,16 @@ def stats(daily: pd.DataFrame, gross: pd.DataFrame, nw_lags: int, luck_t: float)
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--refresh", action="store_true", help="download from Alpaca again instead of using data/raw/alpaca/")
-    args = p.parse_args()
+    p.parse_args()
     dev, final = load_config(CONFIG_DIR / "baseline.yaml"), load_config(CONFIG_DIR / "final.yaml")
     ev = dev["evaluation"]
     rf = data.load_panel("risk_free")["rf"]
     adj = data.load_panel("adj_close")
     mem = data.load_panel("membership").astype(bool)
 
-    # ---- the filled universe
-    f = alpaca_fill.build(final["dates"]["final_end"], refresh=args.refresh)
-    q = f.quality
-    print(f"filled tickers: {len(f.missing)} ({len(f.segments)} download segments); with prices: "
-          f"{int(f.adj_close[f.missing].notna().any().sum())}; delisting events: {len(f.delisted)}")
-    print(f"repaired adjustments: {len(q['adjustment_fixes'])}; moves over 50%: {q['daily_moves_over_50pct']}; "
-          f"non-positive prices blanked: {q['nonpositive_prices_blanked']}")
-    for row in q["adjustment_fixes"].itertuples():
-        print(f"  repaired {row.ticker} {row.date.date()}: adjusted {row.adj_return_removed:+.1%} vs raw {row.close_return:+.1%} -> 0%")
-    for d, t, r in q["big_moves"][["date", "ticker", "return"]].itertuples(index=False):
-        print(f"  move over 50%: {t} {d.date()} {r:+.1%}")
+    # ---- the two universes: the processed data (Yahoo + Alpaca since EXP-024) and the same without the fill
+    filled_info = data.load_panel("alpaca_filled")
+    print(f"filled tickers: {len(filled_info)}; delisting events: {int(filled_info['delisted'].sum())}")
     raw_long = pd.read_parquet(data.RAW_DIR / "alpaca" / "missing_members.parquet")
     for t, g in raw_long.groupby("ticker"):
         g = g.set_index("date")
@@ -76,11 +68,9 @@ def main() -> None:
         m = m.loc[a:b]
         return float((m & px.reindex(index=m.index, columns=m.columns).notna()).sum().sum() / m.sum().sum())
 
-    sectors = pd.read_parquet(data.PROCESSED_DIR / "sectors.parquet").set_index("ticker")["sector"]
-    mh = dev["universe"]["min_history_days"]
-    markets = {"Yahoo only": MarketData(adj, mem, mh, sectors=sectors, share_classes=load_share_classes()),
-               "Yahoo + Alpaca": alpaca_fill.market(f, mh)}
-    panels = {"Yahoo only": (mem, adj), "Yahoo + Alpaca": (f.membership, f.adj_close)}
+    markets = {"Yahoo only": MarketData.from_processed(dev, yahoo_only=True), "Yahoo + Alpaca": MarketData.from_processed(dev)}
+    panels = {"Yahoo only": (mem, adj.drop(columns=filled_info.index)), "Yahoo + Alpaca": (mem, adj)}
+    filled_px = adj
 
     # ---- strategies, both periods, with and without; 2017-2021 is a slice of the 2010-2021 run
     rows, runs = [], {}
@@ -154,10 +144,10 @@ def main() -> None:
 
     # ---- the two failed banks: paid out at their last price, though the shares became almost worthless
     for t in ("SIVB", "FRC"):
-        d = f.adj_close[t].last_valid_index()
+        d = filled_px[t].last_valid_index()
         j = list(markets["Yahoo + Alpaca"].tickers).index(t)
         held = {k: float(runs["final", k, "Yahoo + Alpaca"].weights.loc[d].iloc[j]) for k in ("A", "B", "B_long_only", "EW")}
-        print(f"{t}: last price {d.date()} {f.adj_close.at[d, t]:.2f}; weight held then: "
+        print(f"{t}: last price {d.date()} {filled_px.at[d, t]:.2f}; weight held then: "
               + ", ".join(f"{k} {w:+.2%}" for k, w in held.items()))
 
 

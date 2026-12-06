@@ -1,10 +1,10 @@
 {
   "period_start": "2010-01-04",
   "period_end": "2021-12-31",
-  "a_min_net_exposure": -1.0803882939349918,
+  "a_min_net_exposure": -1.0942760807517375,
   "a_min_net_exposure_date": "2020-04-29",
-  "a_max_net_exposure": 0.9263504466776329,
-  "a_avg_long_count": 279.75802714333,
-  "a_avg_short_count": 120.51175107580272,
-  "b_avg_long_count": 80.06256206554121
+  "a_max_net_exposure": 0.9263504466776328,
+  "a_avg_long_count": 292.1900033101622,
+  "a_avg_short_count": 129.03343263819926,
+  "b_avg_long_count": 84.17378351539226
 }

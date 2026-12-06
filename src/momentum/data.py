@@ -255,8 +255,12 @@ def fetch_alpaca_prices(segments: pd.DataFrame, name: str = "missing_members", r
     folder = RAW_DIR / "alpaca"
     folder.mkdir(parents=True, exist_ok=True)
     out = folder / f"{name}.parquet"
-    if out.exists() and not refresh:
-        return out
+    seg_file = folder / f"{name}_segments.csv"
+    if out.exists() and seg_file.exists() and not refresh:
+        as_text = lambda df: df.astype(str).sort_values(["ticker", "start"]).reset_index(drop=True)  # noqa: E731
+        if as_text(pd.read_csv(seg_file)).equals(as_text(segments[["ticker", "symbol", "start", "end", "asof"]])):
+            return out  # same request as last time: use the saved copy
+        print("  alpaca: the list of tickers or dates changed, downloading again")
     key, secret = alpaca_keys()
     s = requests.Session()
     s.headers.update({"APCA-API-KEY-ID": key, "APCA-API-SECRET-KEY": secret})

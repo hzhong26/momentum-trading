@@ -40,3 +40,6 @@ UTX,RTX,2020-04-02,United Technologies -> RTX (2020)
 VIAC,SKYD,2022-02-16,ViacomCBS -> Paramount -> Paramount Skydance
 WLTW,WTW,2022-01-07,Willis Towers Watson ticker change (2022)
 WYND,TNL,2018-05-30,Wyndham Worldwide -> Wyndham Destinations -> Travel + Leisure; new ticker never in the list
+COG,CTRA,2021-10-01,Cabot Oil & Gas -> Coterra (2021); no Yahoo data for either: prices from Alpaca (EXP-024)
+CDAY,DAY,2024-01-31,Ceridian -> Dayforce (2024); no Yahoo data for either: prices from Alpaca (EXP-024)
+DISCA,WBD,2022-04-08,Discovery Inc. renamed Warner Bros. Discovery when it bought WarnerMedia (2022); prices from Alpaca (EXP-024)

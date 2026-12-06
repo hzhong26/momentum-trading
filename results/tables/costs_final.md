@@ -1,9 +1,9 @@
 | Strategy | Free | Low (5 bps) | Base (10 bps) | Stress (25 bps) | Return / yr, free | Return / yr, stress |
 |---|---|---|---|---|---|---|
-| A: MA crossover (daily) | -0.26 | -0.31 | -0.37 | -0.56 | +1.7% | -0.6% |
-| A: MA crossover (monthly) | -0.18 | -0.24 | -0.29 | -0.48 | +2.3% | -0.0% |
-| B: 12-1 momentum (monthly) | 0.28 | 0.23 | 0.17 | -0.02 | +6.6% | +3.3% |
-| B: daily, no buffer | 0.43 | 0.28 | 0.13 | -0.34 | +8.2% | -0.1% |
-| B: daily + buffer | 0.34 | 0.27 | 0.19 | -0.06 | +7.0% | +3.0% |
-| Long-only momentum | 0.42 | 0.40 | 0.39 | 0.34 | +10.9% | +9.1% |
-| B: sector-aware | 0.21 | 0.14 | 0.07 | -0.17 | +5.5% | +2.2% |
+| A: MA crossover (daily) | -0.24 | -0.30 | -0.36 | -0.55 | +1.9% | -0.5% |
+| A: MA crossover (monthly) | -0.17 | -0.22 | -0.28 | -0.46 | +2.4% | +0.1% |
+| B: 12-1 momentum (monthly) | 0.33 | 0.28 | 0.22 | 0.03 | +7.1% | +3.8% |
+| B: daily, no buffer | 0.47 | 0.32 | 0.17 | -0.30 | +8.7% | +0.3% |
+| B: daily + buffer | 0.38 | 0.31 | 0.23 | -0.02 | +7.5% | +3.4% |
+| Long-only momentum | 0.44 | 0.42 | 0.41 | 0.36 | +11.2% | +9.5% |
+| B: sector-aware | 0.25 | 0.18 | 0.11 | -0.13 | +5.9% | +2.6% |

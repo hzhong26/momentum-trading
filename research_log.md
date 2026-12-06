@@ -152,7 +152,7 @@ Question: the engine fills a decision made at day t's close at day t+1's close, 
 
 ## Sensitivity check: delisted members filled in from Alpaca (2026-12-05, after the final test)
 
-Question: Yahoo has no prices for 179 tickers that were index members during 2010–2026 (bought out or failed). How much does leaving them out change the results? Alpaca's free market-data API has daily prices for delisted stocks too, but only from 2016-01-04. Run after the final test as a sensitivity check only: the published results keep using Yahoo alone, and no strategy, setting or conclusion was changed because of it.
+Question: Yahoo has no prices for 179 tickers that were index members during 2010–2026 (bought out or failed). How much does leaving them out change the results? Alpaca's free market-data API has daily prices for delisted stocks too, but only from 2016-01-04. Run after the final test as a sensitivity check only: the published results kept using Yahoo alone, and no strategy, setting or conclusion was changed because of it. (Superseded by EXP-024 below: the fill is now part of the main data. The "Yahoo only" rows here are the results published before that.)
 
 | ID | Check | Result |
 |---|---|---|
@@ -167,6 +167,19 @@ Question: Yahoo has no prices for 179 tickers that were index members during 201
 
 **Reading:** the missing companies did a little worse than the survivors in 2017–2021, so leaving them out flattered every long position slightly. In 2022–2026, B gains a little because it was short some of them. The changes are a few tenths of a point a year, smaller than the noise in any of these results, and every verdict stands. 2010–2016 can't be checked this way (Alpaca's data starts in 2016). With 2017–2021 filled, the equal-weight gap to RSP over 2010–2021 falls from +1.25% to +0.95% a year, and what is left comes mostly from 2010–2016: closing it needs CRSP or another source with delisted stocks before 2016.
 
+## Main data now includes the Alpaca fill (2026-12-05, EXP-024)
+
+Decision (Harley, 2026-12-05, after EXP-023): use the more complete data for every result, not just the sensitivity check. Nothing about the strategies changed: same rules, same locked settings, same costs. Only the data did, so every period was rerun, as after the audit.
+
+| ID | Change | Effect |
+|---|---|---|
+| EXP-024 | `build_data.py` adds the Alpaca prices for the 100 delisted members from 2016 on (`momentum.alpaca_fill`) to the processed data, with their delisting events (`alpaca_filled`; the engine pays a held stock out at its last price). The three renames and the extra share class move into `config/ticker_renames.csv` and `config/share_classes.csv`; the 100 sectors are set by hand in `config/sector_overrides.csv` (Yahoo keeps no profile for delisted stocks), using Yahoo's label for similar companies. `MarketData.from_processed(cfg, yahoo_only=True)` leaves the fill out and reproduces the earlier results byte for byte. | Coverage of index member-days: Jan 2022 92.9% → **99.4%**, last day 99.6% → 99.8% (Jan 2010 unchanged at 67.7%). Members since 2010 with no prices: 176 → **76**, all gone from the index before 2016. Survivorship data check, equal-weight historical list vs. RSP, 2010–2026: +1.0% → **+0.8%** a year. |
+| EXP-024 | Settings grid rerun (`make_tuning.py`) | Same decision: no alternative passes the three rules, so A and B keep the textbook settings and `config/final.yaml` is unchanged. A's closest alternative, 100/250-day averages, again misses only rule 1 (Sharpe −0.026 in 2018–2021, was −0.004). Highest t-stat in any period 1.47 (was 1.52). |
+| EXP-024 | Headline results, after costs | 2010–2021: A Sharpe 0.12 → **0.10** (+1.2% → +1.0% a year), B −0.18 → **−0.20** (−1.6% → −1.7%). 2022–2026: A −0.37 → **−0.36** (+0.9% → +1.0%), B 0.17 → **0.22** (+5.3% → +5.9%, t-stat 0.41 → 0.54). 2010–2026: A 0.01 → **0.00**, B −0.07 → **−0.07**. Every "likely luck" verdict unchanged; SPY unchanged. B's final-test IC 0.021 → 0.023, top-quintile next-month return 1.09% vs. 0.46% for the bottom (was 1.05% vs. 0.53%); B beats 78% of random picks (was 75%). |
+| EXP-024 | Next-open check (`fill_timing`) rerun on the new data | Still at most ±0.21 points a year. |
+
+**Reading:** the conclusions stand. With the bought-out and failed companies included from 2017 on, the strategies did slightly worse in 2017–2021 and B slightly better in the final test, but every change is a few hundredths of Sharpe, far inside the noise.
+
 ## Plan changes
 
 | Date | Change | Why |
@@ -178,3 +191,4 @@ Question: Yahoo has no prices for 179 tickers that were index members during 201
 | 2026-12-04 | Phase 7: README generated from the results tables (`make_readme.py`); write-up reframed around the 2010–2026 verdict with a final-test section | Same principle as every table: no number is typed by hand |
 | 2026-12-04 | Phase 7 fresh-clone check: exactly the committed files, installed from scratch, every pipeline step run on a copy of the raw downloads | 138 files, all tests pass (58 + 15 data tests skipped before the data exists, 73 after). 93 of 94 outputs plus README and tuned.yaml were byte-identical. The one difference, `sector_tilt_dev.png`, was a stale committed chart (made before the minus-sign label fix); after regenerating it, 0 differences. Not tested: re-downloading from Yahoo, whose data can be revised over time. The manifests record download dates. |
 | 2026-12-04 | Audit after Phase 7: buffer reset fixed, IC window and drawdown start fixed, side-return columns relabelled; all periods rerun | See the audit section above. The plan's rule: if a bug is found, fix it, rerun all periods and record it |
+| 2026-12-05 | Main data includes Alpaca prices for delisted members from 2016 on (EXP-024); all periods rerun with the locked settings | Harley's decision after EXP-023 showed the fill is sound and closes most of the 2017–2026 survivorship gap. Conclusions unchanged |

@@ -132,18 +132,32 @@ class MarketData:
             self._last_trade[tickers.get_indexer(d.index)] = self.dates.searchsorted(pd.DatetimeIndex(d.to_numpy()), side="right") - 1
 
     @classmethod
-    def from_processed(cls, cfg: dict) -> "MarketData":
+    def from_processed(cls, cfg: dict, adj_open: pd.DataFrame | None = None, yahoo_only: bool = False) -> "MarketData":
+        """The processed data: Yahoo prices plus Alpaca's for delisted members from 2016 on (EXP-024).
+
+        yahoo_only=True leaves the Alpaca-filled tickers out, as every result before EXP-024 did.
+        """
         from momentum import data
 
         sectors = pd.read_parquet(data.PROCESSED_DIR / "sectors.parquet").set_index("ticker")["sector"]
-        has_open = (data.PROCESSED_DIR / "adj_open.parquet").exists()
+        adj = data.load_panel("adj_close")
+        filled = data.load_panel("alpaca_filled") if (data.PROCESSED_DIR / "alpaca_filled.parquet").exists() else None
+        delisted = None
+        if filled is not None:
+            if yahoo_only:
+                adj = adj.drop(columns=filled.index)
+            else:
+                delisted = filled.loc[filled["delisted"], "last_trade"]
+        if adj_open is None and (data.PROCESSED_DIR / "adj_open.parquet").exists():
+            adj_open = data.load_panel("adj_open")
         return cls(
-            adj_close=data.load_panel("adj_close"),
+            adj_close=adj,
             membership=data.load_panel("membership"),
             min_history=cfg["universe"]["min_history_days"],
             sectors=sectors,
             share_classes=load_share_classes(),
-            adj_open=data.load_panel("adj_open") if has_open else None,
+            adj_open=adj_open,
+            delisted=delisted,
         )
 
     def index_of(self, date) -> int:

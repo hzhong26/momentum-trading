@@ -196,11 +196,11 @@ def main() -> None:
         yfmt="{x:.1f}", end_fmt="{:.2f}", zero_line=True)
     net_exp = a_net["net"]
     low = net_exp.idxmin()
-    plots.line_chart(
-        {"Strategy A net exposure": net_exp * 100}, name=f"a_net_exposure_{period}", colors=[COLORS["A"]],
-        title="Strategy A's net market exposure",
-        subtitle=f"Long minus short, % of capital, {yrs}", yfmt="{x:+.0f}%", end_fmt="{:+.0f}%", zero_line=True,
-        area=True, notes=[(low, net_exp.loc[low] * 100, f"{low:%b %Y}: {net_exp.loc[low]:+.0%}", -14, 6)])
+    plots.exposure_with_drawdown(
+        net_exp * 100, dd(spy_r), name=f"a_net_exposure_{period}", title="Strategy A's net market exposure",
+        subtitle=f"Long minus short, % of capital, {yrs}",
+        note=(low, net_exp.loc[low] * 100, f"{low:%b %Y}: {net_exp.loc[low]:+.0%}", -14, 6),
+        color=COLORS["A"], dd_color=COLORS["SPY"], dd_title="SPY: how far below its previous high")
     qa = [sig["A"][f"q{i}_avg_next_month"] for i in range(1, 6)]
     qb = [sig["B"][f"q{i}_avg_next_month"] for i in range(1, 6)]
     plots.bar_chart(
